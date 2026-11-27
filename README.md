@@ -43,14 +43,14 @@ Install-Module ExchangeOnlineManagement, Microsoft.Graph.Authentication -Scope C
 # 2. If Windows blocks the downloaded script, remove the "downloaded from the Internet" mark
 Unblock-File .\Export-PurviewLabels.ps1
 
-# 3. Run it in a NEW PowerShell window. Read-only. Writes purview-labels-<date>.json in the current folder.
+# 3. Run it. Read-only. Writes purview-labels-<date>.json in the current folder.
 .\Export-PurviewLabels.ps1 -UserPrincipalName admin@contoso.com
 
-# 4. Only if Microsoft Graph failed during the export: add the names afterwards, in a new window
+# 4. Only if the Graph step failed: add the names afterwards
 .\Export-PurviewLabels.ps1 -EnrichFile .\purview-labels-<date>.json
 ```
 
-**Why a new window?** ExchangeOnlineManagement and the Microsoft Graph modules ship different versions of the same authentication libraries, and the first module loaded wins. The script connects to Graph *before* `Connect-IPPSSession`; if ExchangeOnlineManagement is already loaded in the window, Graph fails (`RefreshCacheAsync ... does not have an implementation`). The script then exports without Graph and tells you to run `-EnrichFile`.
+**Why two PowerShell processes?** ExchangeOnlineManagement and the Microsoft Graph modules ship different versions of the same .NET assemblies (MSAL, PackageManagement…), and a .NET assembly cannot be loaded twice in one process. The script therefore runs itself twice with `-NoProfile`: once for Purview, once for Graph. Whatever your window or your profile has already loaded cannot interfere. If the Graph step fails anyway, the export is still usable: resolve the names later with `-EnrichFile`, or from the page after sign-in.
 
 | Parameter | Use |
 | --- | --- |

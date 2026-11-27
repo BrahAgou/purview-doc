@@ -43,17 +43,23 @@
     .\Export-PurviewLabels.ps1 -EnrichFile .\purview-labels-2026-11-27.json
 
 .NOTES
+    The script runs each part in its own clean PowerShell process (-NoProfile): Purview first, then
+    Microsoft Graph. ExchangeOnlineManagement and the Graph modules ship different versions of the same
+    .NET assemblies and cannot share a process; modules loaded by your profile or your window cannot
+    interfere either.
     Requires: ExchangeOnlineManagement 3.x. Optional: Microsoft.Graph.Authentication.
     Roles: Compliance Administrator, Compliance Data Administrator or Global Reader
     (Purview), plus a directory read role for Graph (Global Reader works for both).
 #>
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$OutFile = (Join-Path (Get-Location) ("purview-labels-{0:yyyy-MM-dd}.json" -f (Get-Date))),
     [switch]$SkipGraph,
     [switch]$IncludeRaw,
     [string]$UserPrincipalName,
-    [string]$EnrichFile
+    [string]$EnrichFile,
+    # Internal: the script runs itself in clean PowerShell processes, one per phase
+    [ValidateSet('All', 'Purview', 'Graph')][string]$Phase = 'All'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -104,6 +110,29 @@ function Get-RawProps($obj) {
     }
     return $h
 }
+
+# ---------------------------------------------------------------- orchestration: one clean process per phase
+if ($Phase -eq 'All') {
+    $exe = (Get-Process -Id $PID).Path
+    $common = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
+    if ($EnrichFile) {
+        & $exe @common -Phase Graph -EnrichFile $EnrichFile
+        exit $LASTEXITCODE
+    }
+    $a = $common + @('-Phase', 'Purview', '-OutFile', $OutFile)
+    if ($UserPrincipalName) { $a += @('-UserPrincipalName', $UserPrincipalName) }
+    if ($IncludeRaw) { $a += '-IncludeRaw' }
+    Write-Host "`nStep 1/2 - Purview (Security & Compliance PowerShell), in a clean PowerShell process" -ForegroundColor White
+    & $exe @a
+    if ($LASTEXITCODE -ne 0) { Write-Host 'Purview export failed: see the error above.' -ForegroundColor Red; exit $LASTEXITCODE }
+    if (-not $SkipGraph) {
+        Write-Host "`nStep 2/2 - Microsoft Graph (names and member counts), in another clean PowerShell process" -ForegroundColor White
+        & $exe @common -Phase Graph -EnrichFile $OutFile
+        if ($LASTEXITCODE -ne 0) { Write-Host "Graph step failed: the export is usable without names. Resolve them later from the page (sign-in), or rerun: .\Export-PurviewLabels.ps1 -EnrichFile `"$OutFile`"" -ForegroundColor Yellow }
+    }
+    exit 0
+}
+if ($Phase -eq 'Purview') { $SkipGraph = $true }
 
 Write-Host "`nPurview Doc - export of the sensitivity label configuration (read-only)`n" -ForegroundColor White
 

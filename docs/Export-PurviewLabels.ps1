@@ -11,6 +11,10 @@
          Get-LabelPolicy                 publishing policies: who gets which labels (all users,
                                          administrative units, users, groups, exceptions) and settings
          Get-AutoSensitivityLabelPolicy  auto-labeling policies (service side) and their rules
+         Get-DlpCompliancePolicy / Rule  DLP policies, locations, conditions and actions
+         Get-RetentionCompliancePolicy / Rule, Get-AppRetentionCompliancePolicy  retention policies
+         Get-ComplianceTag               retention labels
+         Get-DlpSensitiveInformationType sensitive information types (built-in and custom)
     2. Microsoft Graph (optional, skipped with -SkipGraph):
          resolves administrative unit ids, groups and users to names and member counts,
          and reads the organization name.
@@ -53,7 +57,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ToolVersion = '1.1'
+$ToolVersion = '2.0'
 $warnings = [System.Collections.Generic.List[string]]::new()
 
 function Write-Step($text) { Write-Host "  > $text" -ForegroundColor Cyan }
@@ -143,6 +147,7 @@ if ($EnrichFile) {
     if ($data.tool -ne 'purview-doc') { throw "$EnrichFile is not a Purview Doc export" }
     if (-not $graphConnected) { throw "Microsoft Graph is not connected, nothing to enrich. $(if ($graphError) { "Cause: $graphError" } elseif ($SkipGraph) { 'Remove -SkipGraph.' } else { 'See the message above.' })" }
     $labels = @($data.labels); $policies = @($data.policies); $autoPolicies = @($data.autoPolicies)
+    $dlp = @($data.dlp); $retention = @($data.retention); $retentionLabels = @($data.retentionLabels); $sits = @($data.sits)
     $exportedAt = $data.exportedAt
     if (-not $PSBoundParameters.ContainsKey('OutFile')) { $OutFile = (Resolve-Path $EnrichFile).Path }
     foreach ($w in @($data.warnings)) { if ($w -and $w -notmatch 'Microsoft Graph|Graph\.Authentication|EnrichFile') { $warnings.Add($w) } }
@@ -265,6 +270,111 @@ try {
 } catch { $warnings.Add("Auto-labeling policies not read: $($_.Exception.Message)") }
 Write-Host "    $(@($autoPolicies).Count) auto-labeling policies"
 
+
+# ---------------------------------------------------------------- 1b. DLP, retention, sensitive information types
+# Property bag for rules: only the useful properties, complex values (hashtables, lists of hashtables) as JSON
+function Get-PropBag($obj, [string]$pattern) {
+    $h = [ordered]@{}
+    foreach ($p in $obj.PSObject.Properties) {
+        if ($p.Name -notmatch $pattern) { continue }
+        $v = $p.Value
+        if ($null -eq $v -or "$v" -eq '') { continue }
+        if ($v -is [string] -or $v -is [bool] -or $v -is [int] -or $v -is [long] -or $v -is [datetime] -or $v -is [enum]) { $h[$p.Name] = ConvertTo-Text $v; continue }
+        $arr = @($v)
+        if ($arr.Count -eq 0) { continue }
+        if ($arr[0] -is [string] -or $arr[0] -is [enum] -or $arr[0] -is [int]) { $h[$p.Name] = @(ConvertTo-TextArray $arr) }
+        else { $h[$p.Name] = ($v | ConvertTo-Json -Compress -Depth 12) }
+    }
+    return $h
+}
+# Every *Location / *LocationException / *AdaptiveScopes property of a policy
+function Get-PolicyLocations($obj) {
+    $h = [ordered]@{}
+    foreach ($p in $obj.PSObject.Properties) {
+        if ($p.Name -match '(Location|LocationException|AdaptiveScopes|AdaptiveScopesException)$' -and $p.Value -and @($p.Value).Count) { $h[$p.Name] = @(ConvertTo-Locations $p.Value) }
+    }
+    return $h
+}
+function Get-Aus($obj) { $a = @(); foreach ($p in $obj.PSObject.Properties) { if ($p.Name -match 'RBACScope' -and $p.Value) { $a += ConvertTo-TextArray $p.Value } }; return @($a | Select-Object -Unique) }
+$ruleProps = '^(Disabled|Priority|Mode|Workload|Comment|ContentContainsSensitiveInformation|AdvancedRule|BlockAccess|BlockAccessScope|NotifyUser|NotifyUserType|NotifyAllowOverride|NotifyPolicyTipCustomText|NotifyEmailCustomText|NotifyEndpointUser|GenerateIncidentReport|IncidentReportContent|GenerateAlert|ReportSeverityLevel|AlertProperties|EncryptRMSTemplate|RestrictAccess|RestrictBrowserAccess|EndpointDlpRestrictions|AccessScope|ContentPropertyContainsWords|DocumentIsUnsupported|DocumentIsPasswordProtected|ContentExtensionMatchesWords|ContentIsShared|ContentIsNotLabeled|ContentContainsSensitiveLabel|From.*|SentTo.*|RecipientDomainIs|SenderDomainIs|ExceptIf.*|Moderate|RedirectMessageTo|RemoveRMSTemplate|ApplyHtmlDisclaimer|StopPolicyProcessing|RuleErrorAction)$'
+
+$dlp = @(); $retention = @(); $retentionLabels = @(); $sits = @()
+Write-Step 'Reading DLP policies (Get-DlpCompliancePolicy, Get-DlpComplianceRule)'
+try {
+    $allDlpRules = @(Get-DlpComplianceRule)
+    $dlp = foreach ($d in @(Get-DlpCompliancePolicy)) {
+        $rules = foreach ($r in @($allDlpRules | Where-Object { "$($_.ParentPolicyName)" -eq "$($d.Name)" -or "$($_.Policy)" -eq "$($d.Guid)" -or "$($_.Policy)" -eq "$($d.Identity)" })) {
+            [pscustomobject][ordered]@{ name = ConvertTo-Text $r.Name; props = Get-PropBag $r $ruleProps }
+        }
+        $o = [ordered]@{
+            id = ConvertTo-Text $d.Guid; name = ConvertTo-Text $d.Name; comment = ConvertTo-Text $d.Comment
+            mode = ConvertTo-Text $d.Mode; enabled = $(if ($null -ne $d.Enabled) { [bool]$d.Enabled } else { $true })
+            priority = $d.Priority; workload = ConvertTo-Text $d.Workload; type = ConvertTo-Text $d.Type
+            locations = Get-PolicyLocations $d; adminUnits = Get-Aus $d
+            whenChanged = ConvertTo-Text $(if ($d.WhenChangedUTC) { $d.WhenChangedUTC } else { $d.WhenChanged })
+            rules = @($rules)
+        }
+        if ($IncludeRaw) { $o.raw = Get-RawProps $d }
+        [pscustomobject]$o
+    }
+} catch { $warnings.Add("DLP policies not read: $($_.Exception.Message)") }
+Write-Host "    $(@($dlp).Count) DLP policies"
+
+Write-Step 'Reading retention policies (Get-RetentionCompliancePolicy, Get-RetentionComplianceRule)'
+$retRuleProps = '^(Disabled|Mode|Workload|Comment|RetentionDuration|RetentionDurationDisplayHint|RetentionComplianceAction|ExpirationDateOption|ContentMatchQuery|ContentContainsSensitiveInformation|PublishComplianceTag|ApplyComplianceTag|ExcludedItemClasses|IsAdaptive)$'
+try {
+    $retSources = @(@(Get-RetentionCompliancePolicy -DistributionDetail) | ForEach-Object { [pscustomobject]@{ p = $_; app = $false } })
+    try { $retSources += @(@(Get-AppRetentionCompliancePolicy -ErrorAction Stop) | ForEach-Object { [pscustomobject]@{ p = $_; app = $true } }) } catch { }
+    $retention = foreach ($src in $retSources) {
+        $d = $src.p; $isApp = $src.app
+        if (-not $d) { continue }
+        $rules = @()
+        try {
+            $rr = if ($isApp) { @(Get-AppRetentionComplianceRule -Policy $d.Guid.ToString() -ErrorAction Stop) } else { @(Get-RetentionComplianceRule -Policy $d.Guid.ToString() -ErrorAction Stop) }
+            $rules = foreach ($r in $rr) { [pscustomobject][ordered]@{ name = ConvertTo-Text $r.Name; props = Get-PropBag $r $retRuleProps } }
+        } catch { $warnings.Add("Rules of retention policy '$($d.Name)': $($_.Exception.Message)") }
+        $o = [ordered]@{
+            id = ConvertTo-Text $d.Guid; name = ConvertTo-Text $d.Name; comment = ConvertTo-Text $d.Comment
+            mode = ConvertTo-Text $d.Mode; enabled = $(if ($null -ne $d.Enabled) { [bool]$d.Enabled } else { $true })
+            app = [bool]$isApp; applications = @(ConvertTo-TextArray $d.Applications)
+            restrictive = [bool]$d.RestrictiveRetention; adaptive = [bool]$d.IsAdaptivePolicy
+            workload = ConvertTo-Text $d.Workload; distributionStatus = ConvertTo-Text $d.DistributionStatus
+            locations = Get-PolicyLocations $d; adminUnits = Get-Aus $d
+            whenChanged = ConvertTo-Text $(if ($d.WhenChangedUTC) { $d.WhenChangedUTC } else { $d.WhenChanged })
+            rules = @($rules)
+        }
+        if ($IncludeRaw) { $o.raw = Get-RawProps $d }
+        [pscustomobject]$o
+    }
+} catch { $warnings.Add("Retention policies not read: $($_.Exception.Message)") }
+Write-Host "    $(@($retention).Count) retention policies"
+
+Write-Step 'Reading retention labels (Get-ComplianceTag)'
+try {
+    $retentionLabels = foreach ($c in @(Get-ComplianceTag)) {
+        [pscustomobject][ordered]@{
+            id = ConvertTo-Text $c.Guid; name = ConvertTo-Text $c.Name; comment = ConvertTo-Text $c.Comment
+            duration = ConvertTo-Text $c.RetentionDuration; action = ConvertTo-Text $c.RetentionAction; type = ConvertTo-Text $c.RetentionType
+            record = [bool]$c.IsRecordLabel; regulatory = [bool]$c.Regulatory; disposition = @(ConvertTo-TextArray $c.ReviewerEmail)
+            eventType = ConvertTo-Text $c.EventType; mode = ConvertTo-Text $c.Mode
+            whenChanged = ConvertTo-Text $(if ($c.WhenChangedUTC) { $c.WhenChangedUTC } else { $c.WhenChanged })
+        }
+    }
+} catch { $warnings.Add("Retention labels not read: $($_.Exception.Message)") }
+Write-Host "    $(@($retentionLabels).Count) retention labels"
+
+Write-Step 'Reading sensitive information types (Get-DlpSensitiveInformationType)'
+try {
+    $sits = foreach ($t in @(Get-DlpSensitiveInformationType)) {
+        [pscustomobject][ordered]@{
+            id = ConvertTo-Text $t.Id; name = ConvertTo-Text $t.Name; publisher = ConvertTo-Text $t.Publisher
+            type = ConvertTo-Text $t.Type; description = ConvertTo-Text $t.Description; confidence = ConvertTo-Text $t.RecommendedConfidence
+            custom = -not ("$($t.Publisher)" -match '^Microsoft')
+        }
+    }
+} catch { $warnings.Add("Sensitive information types not read: $($_.Exception.Message)") }
+Write-Host "    $(@($sits).Count) sensitive information types ($(@($sits | Where-Object custom).Count) custom)"
+
 } # end of the Security & Compliance export
 
 # ---------------------------------------------------------------- 2. Microsoft Graph (names and member counts)
@@ -296,7 +406,7 @@ if ($graphConnected) {
             $org.domain = (@($o.verifiedDomains) | Where-Object { $_.isInitial } | Select-Object -First 1).name
 
             Write-Step 'Reading administrative units'
-            $usedAu = @($policies.adminUnits) + @($autoPolicies.adminUnits) | Where-Object { $_ } | Select-Object -Unique
+            $usedAu = @($policies.adminUnits) + @($autoPolicies.adminUnits) + @($dlp.adminUnits) + @($retention.adminUnits) | Where-Object { $_ } | Select-Object -Unique
             $allAu = Get-GAll 'https://graph.microsoft.com/v1.0/directory/administrativeUnits?$select=id,displayName,description,membershipType,membershipRule,visibility&$top=999'
             $adminUnits = foreach ($au in $allAu) {
                 $used = $usedAu -contains $au.id
@@ -372,6 +482,10 @@ $export = [ordered]@{
     labels       = @($labels)
     policies     = @($policies)
     autoPolicies = @($autoPolicies)
+    dlp          = @($dlp)
+    retention    = @($retention)
+    retentionLabels = @($retentionLabels)
+    sits         = @($sits)
     adminUnits   = @($adminUnits)
     principals   = @($principals)
     warnings     = @($warnings)

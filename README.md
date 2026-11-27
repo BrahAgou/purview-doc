@@ -36,9 +36,14 @@ Install-Module ExchangeOnlineManagement, Microsoft.Graph.Authentication -Scope C
 # 2. If Windows blocks the downloaded script, remove the "downloaded from the Internet" mark
 Unblock-File .\Export-PurviewLabels.ps1
 
-# 3. Run it. Read-only. Writes purview-labels-<date>.json in the current folder.
+# 3. Run it in a NEW PowerShell window. Read-only. Writes purview-labels-<date>.json in the current folder.
 .\Export-PurviewLabels.ps1 -UserPrincipalName admin@contoso.com
+
+# 4. Only if Microsoft Graph failed during the export: add the names afterwards, in a new window
+.\Export-PurviewLabels.ps1 -EnrichFile .\purview-labels-<date>.json
 ```
+
+**Why a new window?** ExchangeOnlineManagement and the Microsoft Graph modules ship different versions of the same authentication libraries, and the first module loaded wins. The script connects to Graph *before* `Connect-IPPSSession`; if ExchangeOnlineManagement is already loaded in the window, Graph fails (`RefreshCacheAsync ... does not have an implementation`). The script then exports without Graph and tells you to run `-EnrichFile`.
 
 | Parameter | Use |
 | --- | --- |
@@ -46,12 +51,13 @@ Unblock-File .\Export-PurviewLabels.ps1
 | `-OutFile` | Path of the JSON file |
 | `-SkipGraph` | Purview only: administrative units and groups stay as ids |
 | `-IncludeRaw` | Adds every raw property of labels and policies (troubleshooting) |
+| `-EnrichFile` | Runs only the Graph part on an existing export and rewrites it |
 
 What it reads: `Get-Label`, `Get-LabelPolicy` (including `PolicyRBACScopes`, the administrative units), `Get-AutoSensitivityLabelPolicy`, `Get-AutoSensitivityLabelRule`; with Graph (delegated, read): `AdministrativeUnit.Read.All`, `Group.Read.All`, `User.ReadBasic.All`, `Organization.Read.All`.
 
 Roles: **Compliance Administrator**, **Compliance Data Administrator** or **Global Reader** for Purview, plus a directory read role for Graph (Global Reader covers both).
 
-Then open the page and load the JSON file. It is kept in the browser (localStorage) to reopen it later.
+Then open the page and load the JSON file. It is not stored by default: tick *Keep this export in this browser* to reopen it later (localStorage, this browser only). The export holds names of users, groups and administrative units: treat it as internal data.
 
 ## How it is computed
 
@@ -77,7 +83,7 @@ Settings → Pages → *Deploy from a branch* → `main` / `docs`.
 
 - Adaptive scopes are listed, not resolved.
 - The "who gets which labels" table reasons per administrative unit; members of a targeted group can sit in several units.
-- PowerPoint and Word libraries (PptxGenJS, docx) are loaded from jsDelivr or unpkg when you export.
+- PowerPoint and Word libraries (PptxGenJS 3.12.0, docx 9.5.1) are loaded from jsDelivr or unpkg when you export, pinned with Subresource Integrity hashes: the browser refuses a file that differs from the published package.
 
 ## License
 

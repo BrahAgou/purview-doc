@@ -27,8 +27,16 @@
 .PARAMETER UserPrincipalName
     Admin account for Connect-IPPSSession (avoids the account picker).
 
+.PARAMETER EnrichFile
+    Only runs the Microsoft Graph part on an existing export (names and member counts of
+    administrative units, users and groups), then rewrites the file. Use it when Graph
+    failed during the export, in a new PowerShell window.
+
 .EXAMPLE
     .\Export-PurviewLabels.ps1 -UserPrincipalName admin@contoso.com
+
+.EXAMPLE
+    .\Export-PurviewLabels.ps1 -EnrichFile .\purview-labels-2026-11-27.json
 
 .NOTES
     Requires: ExchangeOnlineManagement 3.x. Optional: Microsoft.Graph.Authentication.
@@ -40,11 +48,12 @@ param(
     [string]$OutFile = (Join-Path (Get-Location) ("purview-labels-{0:yyyy-MM-dd}.json" -f (Get-Date))),
     [switch]$SkipGraph,
     [switch]$IncludeRaw,
-    [string]$UserPrincipalName
+    [string]$UserPrincipalName,
+    [string]$EnrichFile
 )
 
 $ErrorActionPreference = 'Stop'
-$ToolVersion = '1.0'
+$ToolVersion = '1.1'
 $warnings = [System.Collections.Generic.List[string]]::new()
 
 function Write-Step($text) { Write-Host "  > $text" -ForegroundColor Cyan }
@@ -93,6 +102,41 @@ function Get-RawProps($obj) {
 }
 
 Write-Host "`nPurview Doc - export of the sensitivity label configuration (read-only)`n" -ForegroundColor White
+
+# ---------------------------------------------------------------- 0. Microsoft Graph first
+# ExchangeOnlineManagement and the Microsoft Graph modules ship different versions of the same
+# authentication libraries. Whichever module loads first wins: Graph must load before
+# Connect-IPPSSession, otherwise Graph fails ("RefreshCacheAsync ... does not have an implementation").
+$graphConnected = $false
+if (-not $SkipGraph) {
+    if (-not (Get-Module -ListAvailable Microsoft.Graph.Authentication)) {
+        $warnings.Add('Module Microsoft.Graph.Authentication not installed: administrative units and groups show as ids. Install-Module Microsoft.Graph.Authentication -Scope CurrentUser')
+    } elseif ((Get-Module ExchangeOnlineManagement) -and -not (Get-Module Microsoft.Graph.Authentication)) {
+        $warnings.Add('Microsoft Graph skipped: ExchangeOnlineManagement was already loaded in this PowerShell window, and Graph cannot load after it. Run the script in a new window, or later: .\Export-PurviewLabels.ps1 -EnrichFile <file>')
+        Write-Host '  ! ExchangeOnlineManagement is already loaded in this window: Microsoft Graph cannot load after it.' -ForegroundColor Yellow
+        Write-Host '    The export continues without names of administrative units and groups. Then run in a NEW window:' -ForegroundColor Yellow
+        Write-Host "    .\Export-PurviewLabels.ps1 -EnrichFile `"$OutFile`"" -ForegroundColor Yellow
+    } else {
+        try {
+            Write-Step 'Connecting to Microsoft Graph first (names of administrative units and groups)'
+            Import-Module Microsoft.Graph.Authentication
+            Connect-MgGraph -Scopes 'AdministrativeUnit.Read.All', 'Group.Read.All', 'User.ReadBasic.All', 'Organization.Read.All' -NoWelcome
+            $graphConnected = $true
+        } catch { $warnings.Add("Microsoft Graph: $($_.Exception.Message)") }
+    }
+}
+
+$exportedAt = (Get-Date).ToUniversalTime().ToString('o')
+if ($EnrichFile) {
+    Write-Step "Reading $EnrichFile"
+    $data = Get-Content -Path $EnrichFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($data.tool -ne 'purview-doc') { throw "$EnrichFile is not a Purview Doc export" }
+    if (-not $graphConnected) { throw 'Microsoft Graph is not connected: nothing to enrich (see the message above).' }
+    $labels = @($data.labels); $policies = @($data.policies); $autoPolicies = @($data.autoPolicies)
+    $exportedAt = $data.exportedAt
+    if (-not $PSBoundParameters.ContainsKey('OutFile')) { $OutFile = (Resolve-Path $EnrichFile).Path }
+    foreach ($w in @($data.warnings)) { if ($w -and $w -notmatch 'Microsoft Graph|Graph\.Authentication|EnrichFile') { $warnings.Add($w) } }
+} else {
 
 # ---------------------------------------------------------------- 1. Security & Compliance
 if (-not (Get-Command Get-Label -ErrorAction SilentlyContinue)) {
@@ -211,6 +255,8 @@ try {
 } catch { $warnings.Add("Auto-labeling policies not read: $($_.Exception.Message)") }
 Write-Host "    $(@($autoPolicies).Count) auto-labeling policies"
 
+} # end of the Security & Compliance export
+
 # ---------------------------------------------------------------- 2. Microsoft Graph (names and member counts)
 $org = [ordered]@{ name = $null; id = $null; domain = $null }
 $adminUnits = @()
@@ -230,12 +276,9 @@ function Get-GAll([string]$uri) {
 }
 function Get-UserCount([string]$uri) { try { return Invoke-G "$uri/microsoft.graph.user/`$count" -Count } catch { return $null } }
 
-if (-not $SkipGraph) {
-    if (Get-Module -ListAvailable Microsoft.Graph.Authentication) {
+if ($graphConnected) {
+    if ($true) {
         try {
-            Write-Step 'Connecting to Microsoft Graph (names of administrative units and groups)'
-            Import-Module Microsoft.Graph.Authentication
-            Connect-MgGraph -Scopes 'AdministrativeUnit.Read.All', 'Group.Read.All', 'User.ReadBasic.All', 'Organization.Read.All' -NoWelcome
             $graphOk = $true
 
             $o = (Invoke-G 'https://graph.microsoft.com/v1.0/organization?$select=id,displayName,verifiedDomains').value | Select-Object -First 1
@@ -296,14 +339,14 @@ if (-not $SkipGraph) {
 
             $org.users = $(try { Invoke-G 'https://graph.microsoft.com/v1.0/users/$count' -Count } catch { $null })
         } catch {
+            $graphOk = $false
             $warnings.Add("Microsoft Graph: $($_.Exception.Message)")
         }
-    } else {
-        $warnings.Add('Module Microsoft.Graph.Authentication not installed: administrative units and groups show as ids. Install-Module Microsoft.Graph.Authentication -Scope CurrentUser')
     }
 }
 
-if (-not $org.domain) {
+if ($EnrichFile -and $data.org -and -not $org.domain) { $org.domain = $data.org.domain }
+if (-not $org.domain -and -not $EnrichFile) {
     try { $org.domain = (Get-OrganizationConfig -ErrorAction Stop).Name } catch { }
 }
 
@@ -312,8 +355,8 @@ $export = [ordered]@{
     tool         = 'purview-doc'
     kind         = 'sensitivity-labels'
     version      = $ToolVersion
-    exportedAt   = (Get-Date).ToUniversalTime().ToString('o')
-    exportedBy   = $UserPrincipalName
+    exportedAt   = $exportedAt
+    exportedBy   = $(if ($EnrichFile) { $data.exportedBy } else { $UserPrincipalName })
     org          = $org
     graph        = $graphOk
     labels       = @($labels)

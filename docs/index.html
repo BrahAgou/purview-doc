@@ -330,7 +330,8 @@ footer.f{color:var(--text-3);font-size:12px;margin-top:8px}
         <b data-i18n="dropTitle"></b><span class="small" data-i18n="dropSub"></span>
       </label>
       <input type="file" id="file" accept=".json,application/json" hidden>
-      <div class="actions-row" style="margin-top:14px">
+      <label class="small muted" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="keepChk"><span data-i18n="keep"></span></label>
+      <div class="actions-row" style="margin-top:12px">
         <label class="btn primary" for="file" data-i18n="pick"></label>
         <button class="btn" type="button" id="lastBtn" data-i18n="last" hidden></button>
         <button class="btn" type="button" id="demoBtn" data-i18n="demo"></button>
@@ -453,13 +454,13 @@ en:{
   edition:"Read-only · runs in your browser", theme:"Theme", unload:"Unload",
   grpReport:"Report", grpSetup:"Setup", navOverview:"Overview", navLabels:"Labels", navPolicies:"Publication", navMatrix:"Label × policy matrix", navAuto:"Auto-labeling", navFindings:"Points of attention", navConnect:"Load an export", navAbout:"About",
   cnTitle:"Load your Purview export", cnIntro:"Label policies (who gets which labels) are not exposed by Microsoft Graph: they are read with Security & Compliance PowerShell. Run the export script once, then load its JSON file here. The file is read in your browser and sent nowhere.",
-  cnLoad:"Export file", cnLoadSub:"The JSON file written by the export script. It is kept in this browser only, to reopen it later.",
+  cnLoad:"Export file", cnLoadSub:"The JSON file written by the export script. It is read in this page and sent nowhere.",
   dropTitle:"Drop the JSON file here", dropSub:"or click to choose it", pick:"Choose a file", last:"Reopen the last export", demo:"Try with sample data",
   cnSetup:"Export in 4 steps", cnSetupSub:"Read-only. Run it from a PowerShell 7 or Windows PowerShell 5.1 window.",
   steps:[
     "<b>Install the modules</b> (once). <code>ExchangeOnlineManagement</code> gives <code>Connect-IPPSSession</code> and the Purview cmdlets; <code>Microsoft.Graph.Authentication</code> is optional and resolves administrative units and groups to names and member counts.<div class=\"cmd\"><div class=\"copyrow\"><code>Install-Module ExchangeOnlineManagement, Microsoft.Graph.Authentication -Scope CurrentUser</code><button class=\"btn\" type=\"button\" data-copy=\"Install-Module ExchangeOnlineManagement, Microsoft.Graph.Authentication -Scope CurrentUser\">Copy</button></div></div>",
     "<b>Download the script</b> next to where you work: <span class=\"actions-row\" style=\"display:inline-flex\"><button class=\"btn\" type=\"button\" id=\"dlScript\">Download " + "Export-PurviewLabels.ps1" + "</button></span>",
-    "<b>Run it</b> with an account holding <b>Compliance Administrator</b> or <b>Global Reader</b>. It signs in to Security & Compliance PowerShell, then to Microsoft Graph (read scopes: <code>AdministrativeUnit.Read.All</code>, <code>Group.Read.All</code>, <code>User.ReadBasic.All</code>, <code>Organization.Read.All</code>). Add <code>-SkipGraph</code> to stay on Purview only.<div class=\"cmd\"><div class=\"copyrow\"><code>.\\Export-PurviewLabels.ps1 -UserPrincipalName admin@contoso.com</code><button class=\"btn\" type=\"button\" data-copy=\".\\Export-PurviewLabels.ps1 -UserPrincipalName admin@contoso.com\">Copy</button></div><p class=\"explain\">If Windows blocks the downloaded file: <code>Unblock-File .\\Export-PurviewLabels.ps1</code> removes the \"downloaded from the Internet\" mark.</p></div>",
+    "<b>Run it</b> with an account holding <b>Compliance Administrator</b> or <b>Global Reader</b>. It signs in to Security & Compliance PowerShell, then to Microsoft Graph (read scopes: <code>AdministrativeUnit.Read.All</code>, <code>Group.Read.All</code>, <code>User.ReadBasic.All</code>, <code>Organization.Read.All</code>). Add <code>-SkipGraph</code> to stay on Purview only.<div class=\"cmd\"><div class=\"copyrow\"><code>.\\Export-PurviewLabels.ps1 -UserPrincipalName admin@contoso.com</code><button class=\"btn\" type=\"button\" data-copy=\".\\Export-PurviewLabels.ps1 -UserPrincipalName admin@contoso.com\">Copy</button></div><p class=\"explain\">If Windows blocks the downloaded file: <code>Unblock-File .\\Export-PurviewLabels.ps1</code> removes the \"downloaded from the Internet\" mark. Run it in a <b>new</b> PowerShell window: Microsoft Graph cannot load after <code>Connect-IPPSSession</code> in the same window. If Graph still failed, <code>.\\Export-PurviewLabels.ps1 -EnrichFile .\\purview-labels-&lt;date&gt;.json</code> adds the names afterwards.</p></div>",
     "<b>Load</b> the <code>purview-labels-&lt;date&gt;.json</code> file on the left."
   ],
   loadedOk:"Export loaded", badFile:"This file is not a Purview Doc export.", tooBig:"Export loaded, but too large to be kept for next time.",
@@ -514,6 +515,12 @@ en:{
   f_mandNoDef:"Policy “{0}” makes labeling mandatory without a default label for files: users must choose a label for every new document.",
   f_autoSim:"Auto-labeling policy “{0}” is still in simulation.",
   f_userDef:"Label “{0}” lets users assign permissions: check that they know how to use it.",
+  f_unpubN:"{0} labels are not published in any policy, so users cannot apply them: {1}.",
+  f_noTipN:"{0} labels have no tooltip, so users don't know when to use them: {1}.",
+  f_userDefN:"{0} labels let users assign permissions: check that they know how to use them: {1}.",
+  sh_disabled:"Only people in your organization", sh_existingexternaluseraccess:"Existing guests", sh_externaluseraccessonly:"New and existing guests", sh_externaluserandguestsharing:"Anyone (links without sign-in)",
+  tm_allowprivateteamstobediscoverableusingsearch:"Private teams discoverable in search", tm_ischannelsharedwithexternaltenants:"Shared channels with other organizations", tm_ischannelsharedwithsamelabelonly:"Shared channels only with teams with the same label", tm_ischannelsharedwithprivateteamsonly:"Shared channels only with private teams",
+  keep:"Keep this export in this browser to reopen it later",
   f_noEncTop:"No label applies encryption: content labeled as most sensitive is not protected outside Microsoft 365.",
   enc_admin:"Encryption (admin-defined)", enc_user:"Encryption (user-defined)", enc_remove:"Removes encryption", hdr:"Header", ftr:"Footer", wm:"Watermark", sites:"Groups & sites", autoCli:"Auto-label (apps)", grpTag:"Label group", disabled:"Disabled", notPub:"Not published", parent:"Parent",
   role_coowner:"Co-Owner", role_coauthor:"Co-Author", role_reviewer:"Reviewer", role_viewer:"Viewer", role_custom:"Custom",
@@ -546,13 +553,13 @@ fr:{
   edition:"Lecture seule · tourne dans votre navigateur", theme:"Thème", unload:"Décharger",
   grpReport:"Rapport", grpSetup:"Configuration", navOverview:"Synthèse", navLabels:"Labels", navPolicies:"Publication", navMatrix:"Matrice labels × politiques", navAuto:"Étiquetage auto", navFindings:"Points d'attention", navConnect:"Charger un export", navAbout:"À propos",
   cnTitle:"Charger votre export Purview", cnIntro:"Les politiques de labels (qui reçoit quels labels) ne sont pas exposées par Microsoft Graph : elles se lisent avec Security & Compliance PowerShell. Lancez une fois le script d'export, puis chargez ici son fichier JSON. Le fichier est lu dans votre navigateur et n'est envoyé nulle part.",
-  cnLoad:"Fichier d'export", cnLoadSub:"Le fichier JSON produit par le script. Il est conservé dans ce navigateur uniquement, pour le rouvrir plus tard.",
+  cnLoad:"Fichier d'export", cnLoadSub:"Le fichier JSON produit par le script. Il est lu dans cette page et envoyé nulle part.",
   dropTitle:"Déposez le fichier JSON ici", dropSub:"ou cliquez pour le choisir", pick:"Choisir un fichier", last:"Rouvrir le dernier export", demo:"Essayer avec des données de démo",
   cnSetup:"L'export en 4 étapes", cnSetupSub:"Lecture seule. À lancer depuis PowerShell 7 ou Windows PowerShell 5.1.",
   steps:[
     "<b>Installez les modules</b> (une fois). <code>ExchangeOnlineManagement</code> fournit <code>Connect-IPPSSession</code> et les cmdlets Purview ; <code>Microsoft.Graph.Authentication</code> est optionnel et traduit les unités administratives et les groupes en noms et en nombre de membres.<div class=\"cmd\"><div class=\"copyrow\"><code>Install-Module ExchangeOnlineManagement, Microsoft.Graph.Authentication -Scope CurrentUser</code><button class=\"btn\" type=\"button\" data-copy=\"Install-Module ExchangeOnlineManagement, Microsoft.Graph.Authentication -Scope CurrentUser\">Copier</button></div></div>",
     "<b>Téléchargez le script</b> dans votre dossier de travail : <span class=\"actions-row\" style=\"display:inline-flex\"><button class=\"btn\" type=\"button\" id=\"dlScript\">Télécharger Export-PurviewLabels.ps1</button></span>",
-    "<b>Lancez-le</b> avec un compte <b>Compliance Administrator</b> ou <b>Global Reader</b>. Il se connecte à Security & Compliance PowerShell, puis à Microsoft Graph (droits en lecture : <code>AdministrativeUnit.Read.All</code>, <code>Group.Read.All</code>, <code>User.ReadBasic.All</code>, <code>Organization.Read.All</code>). Ajoutez <code>-SkipGraph</code> pour rester sur Purview seul.<div class=\"cmd\"><div class=\"copyrow\"><code>.\\Export-PurviewLabels.ps1 -UserPrincipalName admin@contoso.com</code><button class=\"btn\" type=\"button\" data-copy=\".\\Export-PurviewLabels.ps1 -UserPrincipalName admin@contoso.com\">Copier</button></div><p class=\"explain\">Si Windows bloque le fichier téléchargé : <code>Unblock-File .\\Export-PurviewLabels.ps1</code> retire la marque « téléchargé depuis Internet ».</p></div>",
+    "<b>Lancez-le</b> avec un compte <b>Compliance Administrator</b> ou <b>Global Reader</b>. Il se connecte à Security & Compliance PowerShell, puis à Microsoft Graph (droits en lecture : <code>AdministrativeUnit.Read.All</code>, <code>Group.Read.All</code>, <code>User.ReadBasic.All</code>, <code>Organization.Read.All</code>). Ajoutez <code>-SkipGraph</code> pour rester sur Purview seul.<div class=\"cmd\"><div class=\"copyrow\"><code>.\\Export-PurviewLabels.ps1 -UserPrincipalName admin@contoso.com</code><button class=\"btn\" type=\"button\" data-copy=\".\\Export-PurviewLabels.ps1 -UserPrincipalName admin@contoso.com\">Copier</button></div><p class=\"explain\">Si Windows bloque le fichier téléchargé : <code>Unblock-File .\\Export-PurviewLabels.ps1</code> retire la marque « téléchargé depuis Internet ». Lancez-le dans une <b>nouvelle</b> fenêtre PowerShell : Microsoft Graph ne peut pas se charger après <code>Connect-IPPSSession</code> dans la même fenêtre. Si Graph a quand même échoué, <code>.\\Export-PurviewLabels.ps1 -EnrichFile .\\purview-labels-&lt;date&gt;.json</code> ajoute les noms après coup.</p></div>",
     "<b>Chargez</b> le fichier <code>purview-labels-&lt;date&gt;.json</code> à gauche."
   ],
   loadedOk:"Export chargé", badFile:"Ce fichier n'est pas un export Purview Doc.", tooBig:"Export chargé, mais trop gros pour être conservé pour la prochaine fois.",
@@ -607,6 +614,12 @@ fr:{
   f_mandNoDef:"La politique « {0} » rend l'étiquetage obligatoire sans label par défaut pour les fichiers : les utilisateurs doivent choisir un label pour chaque nouveau document.",
   f_autoSim:"La politique d'étiquetage auto « {0} » est encore en simulation.",
   f_userDef:"Le label « {0} » laisse les utilisateurs définir les permissions : vérifiez qu'ils savent s'en servir.",
+  f_unpubN:"{0} labels ne sont publiés dans aucune politique, les utilisateurs ne peuvent donc pas les appliquer : {1}.",
+  f_noTipN:"{0} labels n'ont pas d'info-bulle, les utilisateurs ne savent pas quand les utiliser : {1}.",
+  f_userDefN:"{0} labels laissent les utilisateurs définir les permissions, vérifiez qu'ils savent s'en servir : {1}.",
+  sh_disabled:"Uniquement les personnes de l'organisation", sh_existingexternaluseraccess:"Invités existants", sh_externaluseraccessonly:"Invités nouveaux et existants", sh_externaluserandguestsharing:"Tout le monde (liens sans connexion)",
+  tm_allowprivateteamstobediscoverableusingsearch:"Équipes privées visibles dans la recherche", tm_ischannelsharedwithexternaltenants:"Canaux partagés avec d'autres organisations", tm_ischannelsharedwithsamelabelonly:"Canaux partagés seulement avec des équipes au même label", tm_ischannelsharedwithprivateteamsonly:"Canaux partagés seulement avec des équipes privées",
+  keep:"Garder cet export dans ce navigateur pour le rouvrir plus tard",
   f_noEncTop:"Aucun label ne chiffre : un contenu classé au niveau le plus sensible n'est pas protégé hors de Microsoft 365.",
   enc_admin:"Chiffrement (défini par l'admin)", enc_user:"Chiffrement (défini par l'utilisateur)", enc_remove:"Retire le chiffrement", hdr:"En-tête", ftr:"Pied de page", wm:"Filigrane", sites:"Groupes & sites", autoCli:"Étiquetage auto (apps)", grpTag:"Groupe de labels", disabled:"Désactivé", notPub:"Non publié", parent:"Parent",
   role_coowner:"Copropriétaire", role_coauthor:"Coauteur", role_reviewer:"Réviseur", role_viewer:"Lecteur", role_custom:"Personnalisé",
@@ -710,7 +723,7 @@ const S = { raw:null, M:null, view:"connect", f:{q:"", prot:"", scope:"", pub:""
 function normalize(raw){
   const M = {raw, org:raw.org || {}, labels:[], policies:[], autos:[], aus:new Map(), principals:[], findings:[]};
   (raw.adminUnits || []).forEach(a => M.aus.set(String(a.id).toLowerCase(), {id:a.id, name:a.name || a.id, description:a.description, dynamic:/dynamic/i.test(a.membershipType || "") || !!a.membershipRule, rule:a.membershipRule, users:a.users ?? null, found:true, policies:[]}));
-  const auOf = id => { const k = String(id).toLowerCase(); if(!M.aus.has(k)) M.aus.set(k, {id, name:id, users:null, found:false, dynamic:false, policies:[]}); return M.aus.get(k); };
+  const auOf = id => { const k = String(id).toLowerCase(); if(!M.aus.has(k)) M.aus.set(k, {id, name:GUIDRE.test(id) ? id.slice(0, 8) + "…" : id, users:null, found:false, dynamic:false, policies:[]}); return M.aus.get(k); };
 
   // labels
   const byKey = new Map();
@@ -737,7 +750,9 @@ function normalize(raw){
       }
     } else if(truthy(fl.EncryptionEnabled)){
       const type = String(fl.EncryptionProtectionType || "").toLowerCase();
-      const rd = String(fl.EncryptionRightsDefinitions || "").split(";").filter(Boolean).map(x => { const i = x.lastIndexOf(":"); return {who:x.slice(0, i), rights:x.slice(i + 1), role:roleOf(x.slice(i + 1))}; });
+      let rd; const rs = String(fl.EncryptionRightsDefinitions || "").trim();
+      try{ rd = rs.startsWith("[") ? JSON.parse(rs).map(x => ({who:x.Identity ?? x.identity, rights:x.Rights ?? x.rights, role:roleOf(x.Rights ?? x.rights)})) : null; }catch{ rd = null; }
+      if(!rd) rd = rs.split(";").filter(Boolean).map(x => { const i = x.lastIndexOf(":"); return {who:x.slice(0, i), rights:x.slice(i + 1), role:roleOf(x.slice(i + 1))}; });
       enc = type === "removeprotection" ? {type:"remove"} : {type:type === "userdefined" ? "user" : "admin", rights:rd, expiry:fl.EncryptionContentExpiredOnDateInDaysOrNever, offline:fl.EncryptionOfflineAccessDays,
         dke:fl.EncryptionDoubleKeyEncryptionUrl, dnf:truthy(fl.EncryptionDoNotForward), encOnly:truthy(fl.EncryptionEncryptOnly), prompt:truthy(fl.EncryptionPromptUser)};
     }
@@ -747,16 +762,17 @@ function normalize(raw){
     const footer = mk(act("applycontentmarking", "footer"), "ApplyContentMarkingFooterEnabled", "ApplyContentMarkingFooterText");
     const watermark = mk(act("applywatermarking"), "ApplyWaterMarkingEnabled", "ApplyWaterMarkingText");
     // groups & sites
-    const pg = act("protectgroup"), ps = act("protectsite");
+    const pg = act("protectgroup"), ps = act("protectsite"), pt = act("protectteamschannel");
     let site = null;
-    if(pg || ps || fl.SiteAndGroupProtectionEnabled){
+    if(pg || ps || pt || truthy(fl.SiteAndGroupProtectionEnabled)){
       const sg = pg?.s || {}, ss = ps?.s || {};
       const un = truthy(ss.blockaccess ?? fl.SiteAndGroupProtectionBlockAccess) ? "block" : truthy(ss.allowlimitedaccess ?? fl.SiteAndGroupProtectionAllowLimitedAccess) ? "limited" : truthy(ss.allowfullaccess ?? fl.SiteAndGroupProtectionAllowFullAccess) ? "full" : null;
       site = {privacy:(sg.privacy ?? fl.SiteAndGroupProtectionPrivacy ?? "").toString().toLowerCase() || null,
         guests:sg.allowaccesstoguestusers ?? fl.SiteAndGroupProtectionAllowAccessToGuestUsers, guestMail:sg.allowemailfromguestusers ?? fl.SiteAndGroupProtectionAllowEmailFromGuestUsers,
-        unmanaged:un, sharing:ss.externalsharingcontroltype ?? fl.SiteExternalSharingControlType ?? null};
+        unmanaged:un, sharing:ss.externalsharingcontroltype ?? fl.SiteExternalSharingControlType ?? null,
+        teams:pt ? Object.entries(pt.s).filter(([k]) => k !== "disabled") : []};
     }
-    const known = new Set(["encrypt", "applycontentmarking", "applywatermarking", "protectgroup", "protectsite"]);
+    const known = new Set(["encrypt", "applycontentmarking", "applywatermarking", "protectgroup", "protectsite", "protectteamschannel"]);
     const other = acts.filter(a => !known.has(a.type) && !truthy(a.s.disabled));
     const sits = sitNames(r.conditions);
     const autoCli = sits.length ? {sits, mode:/autoapplytype"\s*,\s*"Value"\s*:\s*"recommend/i.test(r.conditions || "") || /"recommend/i.test(r.conditions || "") ? "reco" : "auto"} : null;
@@ -860,21 +876,25 @@ function normalize(raw){
 /* ---------------- points of attention ---------------- */
 function findings(M){
   const F = [], add = (sev, key, ...a) => F.push({sev, key, txt:t(key, ...a)});
+  // findings about many labels are grouped in one line, so a large tenant gets a readable list
+  const grp = {unpub:[], noTip:[], userDef:[]};
   const L = M.labels, P = M.policies;
   L.forEach(l => {
     if(l.isGroup){ if(!l.children.length) add(1, "f_emptyGroup", l.display); return; }
-    if(!l.disabled && !l.policies.length) add(2, "f_unpub", l.path);
+    if(!l.disabled && !l.policies.length) grp.unpub.push(l.path);
     if(l.disabled) l.policies.forEach(p => add(1, "f_disabledPub", l.path, p.name));
-    if(!l.tooltip && !l.disabled) add(0, "f_noTip", l.path);
+    if(!l.tooltip && !l.disabled) grp.noTip.push(l.path);
     if(l.enc?.rights?.some(r => /^authenticatedusers$/i.test(String(r.who || "")))) add(2, "f_encAuth", l.path);
-    if(l.enc?.type === "user" && l.enc.prompt) add(0, "f_userDef", l.path);
+    if(l.enc?.type === "user" && l.enc.prompt) grp.userDef.push(l.path);
   });
+  const quote = a => a.map(x => (LANG === "fr" ? "« " + x + " »" : "“" + x + "”")).join(", ");
+  [["unpub", 2], ["noTip", 0], ["userDef", 0]].forEach(([k, sev]) => { const a = grp[k]; if(a.length === 1) add(sev, "f_" + k, a[0]); else if(a.length) add(sev, "f_" + k + "N", a.length, quote(a)); });
   if(L.filter(l => !l.isGroup).length && !L.some(l => !l.isGroup && l.enc && l.enc.type !== "remove")) add(2, "f_noEncTop");
   P.forEach(p => {
     if(!p.enabled){ add(1, "f_polDisabled", p.name); return; }
     if(p.aud.kind === "none") add(3, "f_polNobody", p.name);
     if(!p.labels.length) add(2, "f_polNoLabel", p.name);
-    if(p.status && !/^(success|succeeded|)$/i.test(p.status)) add(3, "f_polErr", p.name, p.status);
+    if(p.status && /error|fail/i.test(p.status)) add(3, "f_polErr", p.name, p.status);
     p.aud.aus.forEach(a => { if(!a.found && M.raw.graph) add(3, "f_auUnknown", p.name, a.id); else if(a.found && a.users === 0) add(2, "f_auEmpty", a.name, p.name); });
     [...p.aud.targets, ...p.aud.excl].forEach(x => { if(x.found === false) add(1, "f_unres", x.name, p.name); });
     if(p.cfg.mand && !p.cfg.defDoc) add(0, "f_mandNoDef", p.name);
@@ -951,8 +971,9 @@ function audChips(a, short = false){
   if(a.kind === "all") c.push(`<span class="chip all">${esc(t("tg_all"))}</span>`);
   a.aus.forEach(x => c.push(`<span class="chip au" title="${esc(x.id)}"><b>AU</b> ${esc(x.name)}${usersTxt(x.users)}</span>`));
   if(a.kind === "au" && !a.all && a.targets.length) c.push(`<span class="small muted">→</span>`);
-  a.targets.slice(0, short ? 4 : 99).forEach(x => c.push(`<span class="chip grp" title="${esc(x.mail || "")}">${esc(x.name)}${usersTxt(x.kind === "user" ? null : x.users)}</span>`));
-  if(short && a.targets.length > 4) c.push(`<span class="chip">+${a.targets.length - 4}</span>`);
+  const lim = short ? 4 : 12;
+  a.targets.slice(0, lim).forEach(x => c.push(`<span class="chip grp" title="${esc(x.mail || "")}">${esc(x.name)}${usersTxt(x.kind === "user" ? null : x.users)}</span>`));
+  if(a.targets.length > lim) c.push(`<span class="chip grp" title="${esc(a.targets.slice(lim).map(x => x.name).join(", "))}">+${a.targets.length - lim}</span>`);
   a.adaptive.forEach(x => c.push(`<span class="chip">${esc(x)}</span>`));
   if(a.excl.length) c.push(`<span class="chip ex">${esc(t("exceptLbl") + SEP())}${esc(a.excl.slice(0, 3).map(x => x.name).join(", "))}${a.excl.length > 3 ? " …" : ""}</span>`);
   if(a.kind === "none") c.push(`<span class="chip none">${esc(t("tg_none"))}</span>`);
@@ -1013,7 +1034,8 @@ function siteLines(s){
   if(s.guests != null) L.push([t("sGuests"), yn(s.guests)]);
   if(s.guestMail != null) L.push([t("sGuestMail"), yn(s.guestMail)]);
   if(s.unmanaged) L.push([t("sUnmanaged"), t("un_" + s.unmanaged)]);
-  if(s.sharing) L.push([t("sSharing"), s.sharing]);
+  if(s.sharing) L.push([t("sSharing"), t("sh_" + String(s.sharing).toLowerCase()) === "sh_" + String(s.sharing).toLowerCase() ? s.sharing : t("sh_" + String(s.sharing).toLowerCase())]);
+  (s.teams || []).forEach(([k, v]) => L.push([t("tm_" + k) === "tm_" + k ? k : t("tm_" + k), v == null || v === "" ? "—" : truthy(v) ? t("yes") : /^false$/i.test(String(v)) ? t("no") : String(v)]));
   return L;
 }
 function settingLines(c){
@@ -1182,7 +1204,7 @@ function renderPolicies(){
     <div class="polhead"><span class="prio">#${P.order}</span><h2>${esc(P.name)}</h2>
       ${P.enabled ? `<span class="pill st-pass">${esc(t("plOk"))}</span>` : `<span class="pill st-na">${esc(t("plDisabled"))}</span>`}
       ${P.top ? `<span class="pill st-inv">${esc(t("plTop"))}</span>` : ""}
-      ${P.status && !/^success/i.test(P.status) ? `<span class="pill st-fail">${esc(t("plErr", P.status))}</span>` : ""}
+      ${P.status && /error|fail/i.test(P.status) ? `<span class="pill st-fail">${esc(t("plErr", P.status))}</span>` : ""}
       ${P.comment ? `<span class="muted small" style="flex-basis:100%">${esc(P.comment)}</span>` : ""}</div>
     <div class="pol">
       <div><h3>${esc(t("hAud"))}</h3>${audChips(P.aud)}<div class="reach">${esc(reachTxt(P))}</div></div>
@@ -1237,7 +1259,7 @@ function isExport(j){ return j && typeof j === "object" && Array.isArray(j.label
 function load(j, opts = {}){
   if(!isExport(j)){ toast(t("badFile")); return false; }
   S.raw = j; S.M = normalize(j); closeFly();
-  if(!opts.demo && !opts.restore){ if(!LS.set("last", j)) toast(t("tooBig")); else toast(t("loadedOk")); }
+  if(!opts.demo && !opts.restore){ if(LS.get("keep", false)){ if(!LS.set("last", j)) toast(t("tooBig")); else toast(t("loadedOk")); } else { LS.del("last"); toast(t("loadedOk")); } }
   renderAll(); go("overview");
   return true;
 }
@@ -1250,6 +1272,7 @@ const drop = $("#drop");
 ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => loadFile(e.dataTransfer.files[0]));
+$("#keepChk").onchange = e => { LS.set("keep", e.target.checked); if(!e.target.checked) LS.del("last"); else if(S.raw && !S.raw.demo) LS.set("last", S.raw); renderAll(); };
 $("#lastBtn").onclick = () => { const j = LS.get("last", null); if(j) load(j, {restore:true}); };
 $("#demoBtn").onclick = () => load(demoData(), {demo:true});
 $("#outBtn").onclick = () => { S.raw = null; S.M = null; closeFly(); renderAll(); go("connect"); };
@@ -1259,7 +1282,7 @@ function renderAll(){
   const M = S.M;
   $$("nav.side a.needdata").forEach(a => a.classList.toggle("off", !M));
   $("#outBtn").hidden = !M; $("#outBtn").textContent = M?.raw.demo ? t("demoExit") : t("unload");
-  $("#lastBtn").hidden = !LS.get("last", null);
+  $("#lastBtn").hidden = !LS.get("last", null); $("#keepChk").checked = !!LS.get("keep", false);
   $("#tenantLbl").textContent = M ? [M.org.name, M.org.domain].filter(Boolean).join(" · ") + (M.raw.demo ? " (demo)" : "") : "";
   if(M){
     renderOverview(); syncFilterUI(); renderLabels(); renderPolicies(); renderMatrix(); renderAuto(); renderFindings();
@@ -1273,11 +1296,14 @@ function renderAll(){
 }
 
 /* ---------------- libraries (loaded on demand) ---------------- */
-function loadScript(urls, test){ return new Promise((res, rej) => { if(test()) return res();
-  const next = i => { if(i >= urls.length) return rej(new Error("lib")); const s = document.createElement("script"); s.src = urls[i]; s.onload = () => test() ? res() : next(i + 1); s.onerror = () => next(i + 1); document.head.appendChild(s); };
+// Pinned versions with Subresource Integrity: the browser refuses a file whose content differs from the published package.
+function loadScript(urls, test, integrity){ return new Promise((res, rej) => { if(test()) return res();
+  const next = i => { if(i >= urls.length) return rej(new Error("lib")); const s = document.createElement("script"); s.src = urls[i]; s.integrity = integrity; s.crossOrigin = "anonymous"; s.onload = () => test() ? res() : next(i + 1); s.onerror = () => next(i + 1); document.head.appendChild(s); };
   next(0); }); }
-const loadPptx = () => loadScript(["https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js", "https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"], () => !!window.PptxGenJS);
-const loadDocx = () => loadScript(["https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js", "https://unpkg.com/docx@9.5.1/dist/index.iife.js"], () => !!window.docx?.Document);
+const loadPptx = () => loadScript(["https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js", "https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"], () => !!window.PptxGenJS,
+  "sha384-Cck14aA9cifjYolcnjebXRfWGkz5ltHMBiG4px/j8GS+xQcb7OhNQWZYyWjQ+UwQ");
+const loadDocx = () => loadScript(["https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js", "https://unpkg.com/docx@9.5.1/dist/index.iife.js"], () => !!window.docx?.Document,
+  "sha384-HWC8sFPgg/WYrr43jIR6e0YIKgPkS3VLdteGgh9MFlUet3xdAVEM8YS69xP4Puse");
 const fileBase = () => "PurviewDoc-" + (S.M.org.name || S.M.org.domain || "tenant").replace(/[^a-z0-9]+/gi, "-") + "-" + stamp();
 async function runExport(loader, builder){
   if(!S.M) return;

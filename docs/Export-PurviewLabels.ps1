@@ -108,6 +108,7 @@ Write-Host "`nPurview Doc - export of the sensitivity label configuration (read-
 # authentication libraries. Whichever module loads first wins: Graph must load before
 # Connect-IPPSSession, otherwise Graph fails ("RefreshCacheAsync ... does not have an implementation").
 $graphConnected = $false
+$graphError = $null
 if (-not $SkipGraph) {
     if (-not (Get-Module -ListAvailable Microsoft.Graph.Authentication)) {
         $warnings.Add('Module Microsoft.Graph.Authentication not installed: administrative units and groups show as ids. Install-Module Microsoft.Graph.Authentication -Scope CurrentUser')
@@ -122,7 +123,16 @@ if (-not $SkipGraph) {
             Import-Module Microsoft.Graph.Authentication
             Connect-MgGraph -Scopes 'AdministrativeUnit.Read.All', 'Group.Read.All', 'User.ReadBasic.All', 'Organization.Read.All' -NoWelcome
             $graphConnected = $true
-        } catch { $warnings.Add("Microsoft Graph: $($_.Exception.Message)") }
+        } catch {
+            $graphError = $_.Exception.Message
+            $warnings.Add("Microsoft Graph: $graphError")
+            Write-Host "  ! Microsoft Graph connection failed: $graphError" -ForegroundColor Yellow
+            if ($PSVersionTable.PSEdition -eq 'Desktop') {
+                Write-Host '    You are in Windows PowerShell 5.1, where the Graph and Exchange modules often clash. Run the script in PowerShell 7 (pwsh).' -ForegroundColor Yellow
+            }
+            $loaded = Get-Module -ListAvailable Microsoft.Graph.Authentication | Select-Object -ExpandProperty Version -Unique
+            if (@($loaded).Count -gt 1) { Write-Host "    Several versions of Microsoft.Graph.Authentication are installed ($($loaded -join ', ')): keep only the latest." -ForegroundColor Yellow }
+        }
     }
 }
 
@@ -131,7 +141,7 @@ if ($EnrichFile) {
     Write-Step "Reading $EnrichFile"
     $data = Get-Content -Path $EnrichFile -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($data.tool -ne 'purview-doc') { throw "$EnrichFile is not a Purview Doc export" }
-    if (-not $graphConnected) { throw 'Microsoft Graph is not connected: nothing to enrich (see the message above).' }
+    if (-not $graphConnected) { throw "Microsoft Graph is not connected, nothing to enrich. $(if ($graphError) { "Cause: $graphError" } elseif ($SkipGraph) { 'Remove -SkipGraph.' } else { 'See the message above.' })" }
     $labels = @($data.labels); $policies = @($data.policies); $autoPolicies = @($data.autoPolicies)
     $exportedAt = $data.exportedAt
     if (-not $PSBoundParameters.ContainsKey('OutFile')) { $OutFile = (Resolve-Path $EnrichFile).Path }

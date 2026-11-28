@@ -31,6 +31,14 @@
 .PARAMETER UserPrincipalName
     Admin account for Connect-IPPSSession (avoids the account picker).
 
+.PARAMETER ActivityDays
+    Days of label activity to read from Activity explorer (Export-ActivityExplorerData), 1 to 29.
+    Only counts per label are kept: no user name. 0 skips it. Default 7.
+
+.PARAMETER SkipAip
+    Skips the Azure Information Protection step (super user feature), which needs the AIPService
+    module in Windows PowerShell 5.1.
+
 .PARAMETER EnrichFile
     Only runs the Microsoft Graph part on an existing export (names and member counts of
     administrative units, users and groups), then rewrites the file. Use it when Graph
@@ -59,11 +67,13 @@ param(
     [string]$UserPrincipalName,
     [string]$EnrichFile,
     # Internal: the script runs itself in clean PowerShell processes, one per phase
-    [ValidateSet('All', 'Purview', 'Graph')][string]$Phase = 'All'
+    [ValidateSet('All', 'Purview', 'Graph', 'Aip')][string]$Phase = 'All',
+    [ValidateRange(0, 29)][int]$ActivityDays = 7,
+    [switch]$SkipAip
 )
 
 $ErrorActionPreference = 'Stop'
-$ToolVersion = '2.0'
+$ToolVersion = '2.1'
 $warnings = [System.Collections.Generic.List[string]]::new()
 
 function Write-Step($text) { Write-Host "  > $text" -ForegroundColor Cyan }
@@ -122,6 +132,7 @@ if ($Phase -eq 'All') {
     $a = $common + @('-Phase', 'Purview', '-OutFile', $OutFile)
     if ($UserPrincipalName) { $a += @('-UserPrincipalName', $UserPrincipalName) }
     if ($IncludeRaw) { $a += '-IncludeRaw' }
+    $a += @('-ActivityDays', $ActivityDays)
     Write-Host "`nStep 1/2 - Purview (Security & Compliance PowerShell), in a clean PowerShell process" -ForegroundColor White
     & $exe @a
     if ($LASTEXITCODE -ne 0) { Write-Host 'Purview export failed: see the error above.' -ForegroundColor Red; exit $LASTEXITCODE }
@@ -130,9 +141,46 @@ if ($Phase -eq 'All') {
         & $exe @common -Phase Graph -EnrichFile $OutFile
         if ($LASTEXITCODE -ne 0) { Write-Host "Graph step failed: the export is usable without names. Resolve them later from the page (sign-in), or rerun: .\Export-PurviewLabels.ps1 -EnrichFile `"$OutFile`"" -ForegroundColor Yellow }
     }
+    # Step 3 (optional): super user feature of Azure Information Protection, AIPService module, Windows PowerShell 5.1 only
+    if (-not $SkipAip -and $IsWindows -ne $false -and (Get-Command powershell.exe -ErrorAction SilentlyContinue)) {
+        & powershell.exe -NoProfile -Command 'if (Get-Module -ListAvailable AIPService) { exit 0 } else { exit 3 }'
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "`nStep 3 - Azure Information Protection (super user feature), in Windows PowerShell 5.1" -ForegroundColor White
+            $side = "$OutFile.aip.json"
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Phase Aip -EnrichFile $OutFile
+            if ($LASTEXITCODE -eq 0 -and (Test-Path $side)) {
+                # merged here, in plain JSON: Windows PowerShell 5.1 does not rewrite the main file
+                $main = Get-Content -Path $OutFile -Raw -Encoding UTF8 | ConvertFrom-Json
+                $main | Add-Member -NotePropertyName aip -NotePropertyValue (Get-Content -Path $side -Raw -Encoding UTF8 | ConvertFrom-Json) -Force
+                $main | ConvertTo-Json -Depth 14 | Set-Content -Path $OutFile -Encoding UTF8
+                Remove-Item $side -ErrorAction SilentlyContinue
+            } else { Write-Host 'AIP step skipped or failed: the super user check will show as unknown.' -ForegroundColor Yellow }
+        } else {
+            Write-Host "`nTip: Install-Module AIPService (in Windows PowerShell 5.1) to also check the super user feature." -ForegroundColor DarkGray
+        }
+    }
+    Write-Host "`nOpen https://brahagou.github.io/purview-doc/ and load $OutFile`n" -ForegroundColor Green
     exit 0
 }
 if ($Phase -eq 'Purview') { $SkipGraph = $true }
+if ($Phase -eq 'Aip') {
+    # Writes a small side file; the calling process merges it into the export
+    Import-Module AIPService
+    Write-Host '  > Connecting to Azure Information Protection (Connect-AipService)' -ForegroundColor Cyan
+    if ($UserPrincipalName) { Connect-AipService -ErrorAction Stop | Out-Null } else { Connect-AipService -ErrorAction Stop | Out-Null }
+    $su = @(); try { $su = @(Get-AipServiceSuperUser | ForEach-Object { if ($_.EmailAddress) { "$($_.EmailAddress)" } else { "$_" } }) } catch { }
+    $aip = [ordered]@{
+        functionalState  = "$(try { Get-AipService } catch { '' })"
+        superUserFeature = "$(try { Get-AipServiceSuperUserFeature } catch { '' })"
+        superUsers       = $su
+        superUserGroup   = "$(try { Get-AipServiceSuperUserGroup } catch { '' })"
+        readAt           = (Get-Date).ToUniversalTime().ToString('o')
+    }
+    $aip | ConvertTo-Json -Depth 4 | Set-Content -Path "$EnrichFile.aip.json" -Encoding UTF8
+    try { Disconnect-AipService | Out-Null } catch { }
+    Write-Host "    Super user feature: $($aip.superUserFeature), $($su.Count) super user(s)"
+    exit 0
+}
 
 Write-Host "`nPurview Doc - export of the sensitivity label configuration (read-only)`n" -ForegroundColor White
 
@@ -154,7 +202,7 @@ if (-not $SkipGraph) {
         try {
             Write-Step 'Connecting to Microsoft Graph first (names of administrative units and groups)'
             Import-Module Microsoft.Graph.Authentication
-            Connect-MgGraph -Scopes 'AdministrativeUnit.Read.All', 'Group.Read.All', 'User.ReadBasic.All', 'Organization.Read.All' -NoWelcome
+            Connect-MgGraph -Scopes 'Directory.Read.All' -NoWelcome
             $graphConnected = $true
         } catch {
             $graphError = $_.Exception.Message
@@ -177,6 +225,7 @@ if ($EnrichFile) {
     if (-not $graphConnected) { throw "Microsoft Graph is not connected, nothing to enrich. $(if ($graphError) { "Cause: $graphError" } elseif ($SkipGraph) { 'Remove -SkipGraph.' } else { 'See the message above.' })" }
     $labels = @($data.labels); $policies = @($data.policies); $autoPolicies = @($data.autoPolicies)
     $dlp = @($data.dlp); $retention = @($data.retention); $retentionLabels = @($data.retentionLabels); $sits = @($data.sits)
+    $policyConfig = $data.policyConfig; $activity = $data.activity
     $exportedAt = $data.exportedAt
     if (-not $PSBoundParameters.ContainsKey('OutFile')) { $OutFile = (Resolve-Path $EnrichFile).Path }
     foreach ($w in @($data.warnings)) { if ($w -and $w -notmatch 'Microsoft Graph|Graph\.Authentication|EnrichFile') { $warnings.Add($w) } }
@@ -404,6 +453,62 @@ try {
 } catch { $warnings.Add("Sensitive information types not read: $($_.Exception.Message)") }
 Write-Host "    $(@($sits).Count) sensitive information types ($(@($sits | Where-Object custom).Count) custom)"
 
+# ---------------------------------------------------------------- 1c. Tenant settings and label activity
+Write-Step 'Reading tenant settings (Get-PolicyConfig)'
+$policyConfig = $null
+try { $policyConfig = Get-PropBag (Get-PolicyConfig) '^(?!RunspaceId$|PSComputerName$|PSShowComputerName$|Identity$|Id$|Guid$|ObjectState$|OrganizationId$|DistinguishedName$|ExchangeVersion$|ObjectCategory$|ObjectClass$|OriginatingServer$|IsValid$|WhenCreated|WhenChanged)' }
+catch { $warnings.Add("Tenant settings not read: $($_.Exception.Message)") }
+
+function Get-FirstProp($o, [string[]]$names) { foreach ($n in $names) { $p = $o.PSObject.Properties[$n]; if ($p -and $null -ne $p.Value -and "$($p.Value)" -ne '') { return $p.Value } }; return $null }
+$activity = $null
+if ($ActivityDays -gt 0) {
+    Write-Step "Reading label activity of the last $ActivityDays days (Export-ActivityExplorerData) - counts only, no user names"
+    try {
+        $agg = @{}; $just = @{}; $fields = [System.Collections.Generic.HashSet[string]]::new(); $total = 0; $truncated = $false
+        function Get-Agg($k) { if (-not $k) { $k = '(none)' }; $k = "$k"; if (-not $agg.ContainsKey($k)) { $agg[$k] = [ordered]@{ label = $k; applied = 0; changedTo = 0; changedFrom = 0; removed = 0; downgradedFrom = 0; upgradedTo = 0; workloads = @{} } }; return $agg[$k] }
+        $now = (Get-Date).ToUniversalTime()
+        for ($d = $ActivityDays; $d -ge 1 -and -not $truncated; $d--) {
+            # one call window per day (recommended for large volumes), 5000 records per page
+            $start = $now.AddDays(-$d); $end = $now.AddDays(-$d + 1); $cookie = $null
+            do {
+                $p = @{ StartTime = $start; EndTime = $end; OutputFormat = 'Json'; PageSize = 5000; Filter1 = @('Activity', 'LabelApplied', 'LabelChanged', 'LabelRemoved') }
+                if ($cookie) { $p.PageCookie = $cookie }
+                $res = Export-ActivityExplorerData @p
+                $rows = @(); if ($res.ResultData) { $rows = @($res.ResultData | ConvertFrom-Json) }
+                foreach ($r in $rows) {
+                    $total++
+                    if ($fields.Count -lt 120) { foreach ($n in $r.PSObject.Properties.Name) { [void]$fields.Add($n) } }
+                    $act = ("$($r.Activity)" -replace '\s', '').ToLower()
+                    $new = Get-FirstProp $r @('SensitivityLabel', 'SensitivityLabelId', 'LabelId', 'SensitivityLabelName')
+                    $old = Get-FirstProp $r @('OldSensitivityLabel', 'OldSensitivityLabelId', 'PreviousSensitivityLabel', 'OldSensitivityLabelName', 'OldLabelId')
+                    $evt = "$(Get-FirstProp $r @('LabelEventType', 'EventType'))".ToLower()
+                    $wl = "$(Get-FirstProp $r @('Workload', 'Application', 'ApplicationName'))"
+                    $jt = "$(Get-FirstProp $r @('JustificationText', 'Justification'))"
+                    switch -Regex ($act) {
+                        'applied' { $a = Get-Agg $new; $a.applied++; if ($wl) { $a.workloads[$wl] = 1 + [int]$a.workloads[$wl] } }
+                        'changed' {
+                            $a = Get-Agg $new; $a.changedTo++; if ($wl) { $a.workloads[$wl] = 1 + [int]$a.workloads[$wl] }
+                            $b = Get-Agg $old; $b.changedFrom++
+                            if ($evt -match 'downgrad' -or $jt) { $b.downgradedFrom++ } elseif ($evt -match 'upgrad') { $a.upgradedTo++ }
+                        }
+                        'removed' { $b = Get-Agg $(if ($old) { $old } else { $new }); $b.removed++; if ($jt) { $b.downgradedFrom++ } }
+                    }
+                    if ($jt) { $k = "$old|$new|$($jt.Substring(0, [Math]::Min(200, $jt.Length)))"; $just[$k] = 1 + [int]$just[$k] }
+                }
+                $cookie = $res.WaterMark
+                if ($total -ge 500000) { $truncated = $true }
+            } while (-not $truncated -and $res.LastPage -ne $true -and $cookie)
+        }
+        $activity = [ordered]@{
+            days = $ActivityDays; from = $now.AddDays(-$ActivityDays).ToString('o'); to = $now.ToString('o'); total = $total; truncated = $truncated
+            byLabel = @($agg.Values | ForEach-Object { $_.workloads = [pscustomobject]$_.workloads; [pscustomobject]$_ })
+            justifications = @($just.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 30 | ForEach-Object { $x = $_.Key -split '\|', 3; [pscustomobject][ordered]@{ from = $x[0]; to = $x[1]; text = $x[2]; count = $_.Value } })
+            fields = @($fields)
+        }
+        Write-Host "    $total label events"
+    } catch { $warnings.Add("Label activity not read (Export-ActivityExplorerData needs a role that can see Activity explorer): $($_.Exception.Message)") }
+}
+
 } # end of the Security & Compliance export
 
 # ---------------------------------------------------------------- 2. Microsoft Graph (names and member counts)
@@ -411,6 +516,8 @@ $org = [ordered]@{ name = $null; id = $null; domain = $null }
 $adminUnits = @()
 $principals = @()
 $graphOk = $false
+$tenantSettings = $null
+$coverage = $null
 
 function Invoke-G([string]$uri, [switch]$Count) {
     $h = @{ ConsistencyLevel = 'eventual' }
@@ -487,6 +594,37 @@ if ($graphConnected) {
             Write-Host "    $(@($principals).Count) users and groups"
 
             $org.users = $(try { Invoke-G 'https://graph.microsoft.com/v1.0/users/$count' -Count } catch { $null })
+
+            # Sensitivity labels for groups & sites must be switched on in Entra ID (directory setting Group.Unified / EnableMIPLabels)
+            try {
+                $gs = @((Invoke-G 'https://graph.microsoft.com/v1.0/groupSettings').value) | Where-Object { $_.displayName -eq 'Group.Unified' } | Select-Object -First 1
+                $mip = if ($gs) { (@($gs.values) | Where-Object { $_.name -eq 'EnableMIPLabels' } | Select-Object -First 1).value } else { 'notConfigured' }
+                $tenantSettings = [ordered]@{ enableMIPLabels = "$mip" }
+            } catch { $warnings.Add("Group settings not read: $($_.Exception.Message)") }
+
+            # Coverage: Microsoft 365 groups (and their Teams and sites) by sensitivity label
+            Write-Step 'Reading labels of Microsoft 365 groups and Teams (coverage)'
+            try {
+                $cov = [ordered]@{ groups = 0; teams = 0; unlabeled = 0; unlabeledTeams = 0; unlabeledPublic = 0; byLabel = @{} }
+                $uri = "https://graph.microsoft.com/v1.0/groups?`$filter=groupTypes/any(c:c eq 'Unified')&`$select=id,assignedLabels,resourceProvisioningOptions,visibility&`$top=999"
+                while ($uri) {
+                    $r = Invoke-G $uri
+                    foreach ($g in @($r.value)) {
+                        $isTeam = @($g.resourceProvisioningOptions) -contains 'Team'
+                        $cov.groups++; if ($isTeam) { $cov.teams++ }
+                        $l = @($g.assignedLabels) | Select-Object -First 1
+                        if (-not $l) { $cov.unlabeled++; if ($isTeam) { $cov.unlabeledTeams++ }; if ($g.visibility -eq 'Public') { $cov.unlabeledPublic++ }; continue }
+                        $k = "$($l.labelId)"
+                        if (-not $cov.byLabel.ContainsKey($k)) { $cov.byLabel[$k] = [ordered]@{ labelId = $k; name = "$($l.displayName)"; groups = 0; teams = 0; public = 0 } }
+                        $cov.byLabel[$k].groups++; if ($isTeam) { $cov.byLabel[$k].teams++ }; if ($g.visibility -eq 'Public') { $cov.byLabel[$k].public++ }
+                    }
+                    $uri = $r.'@odata.nextLink'
+                }
+                $cov.byLabel = @($cov.byLabel.Values | ForEach-Object { [pscustomobject]$_ })
+                $cov.at = (Get-Date).ToUniversalTime().ToString('o')
+                $coverage = $cov
+                Write-Host "    $($cov.groups) groups ($($cov.teams) Teams), $($cov.unlabeled) without label"
+            } catch { $warnings.Add("Coverage of groups and Teams not read: $($_.Exception.Message)") }
         } catch {
             $graphOk = $false
             $warnings.Add("Microsoft Graph: $($_.Exception.Message)")
@@ -515,11 +653,16 @@ $export = [ordered]@{
     retention    = @($retention)
     retentionLabels = @($retentionLabels)
     sits         = @($sits)
+    policyConfig = $policyConfig
+    activity     = $activity
+    tenantSettings = $tenantSettings
+    coverage     = $coverage
     adminUnits   = @($adminUnits)
     principals   = @($principals)
     warnings     = @($warnings)
 }
-$export | ConvertTo-Json -Depth 12 | Set-Content -Path $OutFile -Encoding UTF8
+if ($EnrichFile -and $data.aip) { $export.aip = $data.aip }
+$export | ConvertTo-Json -Depth 14 | Set-Content -Path $OutFile -Encoding UTF8
 
 Write-Host "`nDone: $OutFile" -ForegroundColor Green
 if ($warnings.Count) { Write-Host "Warnings:" -ForegroundColor Yellow; $warnings | ForEach-Object { Write-Host "  - $_" -ForegroundColor Yellow } }

@@ -30,6 +30,11 @@ Microsoft Graph exposes the labels a user can see, but not the **label policies*
 - **Sensitive information types**: built-in and custom, and where each one is used (DLP, auto-labeling, retention).
 - **Translations** of label names and tooltips, in the page and in the exports.
 - **Best-practice checks**: label order (an encrypted label before a non-encrypted one), more than five top-level labels or sublabels, unlimited offline access, users targeted one by one, no default label for meetings, DLP in simulation or without action, retention policies deleting content on a whole workload, Preservation Lock.
+- **Maturity**: a score out of 100 in the spirit of the Zero Trust Assessment — 28 weighted controls in 9 areas (taxonomy, publication, protection, automation, DLP, retention, prerequisites, adoption, coverage); controls without data are not counted.
+- **Adoption**: from Activity explorer (`Export-ActivityExplorerData`, last 7 days by default, `-ActivityDays` up to 29): per label, applied, changed to, changed from, removed, downgraded, apps; published labels never used; most frequent justifications. Aggregated in the script: no user name is exported.
+- **Teams & sites coverage**: Microsoft 365 groups and Teams per sensitivity label, groups and public groups without a label. From the export, or live from the page after sign-in.
+- **Prerequisites**: co-authoring of encrypted files (`EnableLabelCoauth`), labels for SharePoint and OneDrive files (`EnableSpoAipMigration`), labels for groups & sites (`EnableMIPLabels`), super user feature and Rights Management service (AIPService module, optional step in Windows PowerShell 5.1), a policy reaching all users — each with why it matters and the command to fix it.
+- **Anonymization**: replaces users, groups, administrative units, e-mail addresses and the words you choose (organization, subsidiaries) before sharing the page, the exports or the JSON; user justifications can be removed.
 - **Exports**: **PowerPoint** and **Word**, in the language of the page (English or French), **summary** or **detailed**. CSV of the labels.
 - English and French, light and dark themes.
 
@@ -59,8 +64,10 @@ Unblock-File .\Export-PurviewLabels.ps1
 | `-SkipGraph` | Purview only: administrative units and groups stay as ids |
 | `-IncludeRaw` | Adds every raw property of labels and policies (troubleshooting) |
 | `-EnrichFile` | Runs only the Graph part on an existing export and rewrites it |
+| `-ActivityDays` | Days of label activity (1–29, default 7, 0 to skip) |
+| `-SkipAip` | Skips the optional super user step (AIPService, Windows PowerShell 5.1) |
 
-What it reads: `Get-Label`, `Get-LabelPolicy` (including `PolicyRBACScopes`, the administrative units), `Get-AutoSensitivityLabelPolicy`, `Get-AutoSensitivityLabelRule`, `Get-DlpCompliancePolicy`, `Get-DlpComplianceRule`, `Get-RetentionCompliancePolicy`, `Get-RetentionComplianceRule`, `Get-AppRetentionCompliancePolicy`, `Get-ComplianceTag`, `Get-DlpSensitiveInformationType`; with Graph (delegated, read): `AdministrativeUnit.Read.All`, `Group.Read.All`, `User.ReadBasic.All`, `Organization.Read.All`.
+What it reads: `Get-Label`, `Get-LabelPolicy` (including `PolicyRBACScopes`, the administrative units), `Get-AutoSensitivityLabelPolicy`, `Get-AutoSensitivityLabelRule`, `Get-DlpCompliancePolicy`, `Get-DlpComplianceRule`, `Get-RetentionCompliancePolicy`, `Get-RetentionComplianceRule`, `Get-AppRetentionCompliancePolicy`, `Get-ComplianceTag`, `Get-DlpSensitiveInformationType`; `Get-PolicyConfig`, `Export-ActivityExplorerData`; with Graph (delegated, read): `Directory.Read.All` (administrative units, groups, users, group settings, labels of groups); optionally `Get-AipServiceSuperUserFeature`, `Get-AipServiceSuperUser`, `Get-AipServiceSuperUserGroup`, `Get-AipService`.
 
 Roles: **Compliance Administrator**, **Compliance Data Administrator** or **Global Reader** for Purview, plus a directory read role for Graph (Global Reader covers both).
 

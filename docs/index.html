@@ -289,6 +289,16 @@ footer.f{color:var(--text-3);font-size:12px;margin-top:8px}
 .diff{font-size:12.5px;display:flex;flex-direction:column;gap:2px}
 .diff del{color:var(--fail);text-decoration:line-through} .diff ins{color:var(--pass);text-decoration:none}
 .miss li{font-size:13px}
+.score{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.score .ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p) * 1%), var(--stroke) 0)}
+.score .ring b{width:116px;height:116px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-family:var(--font-display);font-size:34px}
+.score .lvl{font-weight:700;color:var(--c)}
+.cats{display:flex;flex-direction:column;gap:10px}
+.cat{display:grid;grid-template-columns:minmax(120px,190px) 1fr 52px;gap:10px;align-items:center;font-size:13.5px}
+.cat .bar{height:10px;border-radius:5px;background:var(--stroke);overflow:hidden}
+.cat .bar i{display:block;height:100%;background:var(--c);border-radius:5px}
+.cat .pct{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.minibar{display:inline-block;height:8px;border-radius:4px;background:var(--brand);vertical-align:middle;margin-right:6px;min-width:2px}
 @media (max-width:1400px){ .kpis{grid-template-columns:repeat(3,1fr)} .dists{grid-template-columns:repeat(2,minmax(0,1fr))} .pol{grid-template-columns:1fr 1fr} }
 @media (max-width:760px){ .kpis{grid-template-columns:repeat(2,1fr)} .dists{grid-template-columns:1fr} .pol{grid-template-columns:1fr} }
 </style>
@@ -310,10 +320,14 @@ footer.f{color:var(--text-3);font-size:12px;margin-top:8px}
 <nav class="side" aria-label="Sections">
   <div class="grp" data-i18n="grpReport"></div>
   <a href="#overview" data-v="overview" class="needdata"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v3H9zM9 7h5v7H9zM2 9h5v5H2z"/></svg><span data-i18n="navOverview"></span></a>
+  <a href="#maturity" data-v="maturity" class="needdata"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 0 1 6.5 6.5h-1.6A4.9 4.9 0 1 0 8 12.9v1.6A6.5 6.5 0 0 1 8 1.5zm3.9 3.2 1 1.1-4.2 3.9a1.2 1.2 0 1 1-1.1-1.1z"/></svg><span data-i18n="navMat"></span></a>
   <a href="#labels" data-v="labels" class="needdata"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 2.5h6.2l6.8 6.8-5.2 5.2-6.8-6.8V2.5zM5 4.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg><span data-i18n="navLabels"></span></a>
   <a href="#policies" data-v="policies" class="needdata"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5.5 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM1 13c0-2.5 2-4.5 4.5-4.5S10 10.5 10 13v1H1zm10.5-9a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM11 9.2c2.2 0 4 1.6 4 3.8v1h-3.6v-1c0-1.5-.5-2.8-1.4-3.8z"/></svg><span data-i18n="navPolicies"></span></a>
   <a href="#matrix" data-v="matrix" class="needdata"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h3v3H2zm4.5 0h3v3h-3zM11 2h3v3h-3zM2 6.5h3v3H2zm4.5 0h3v3h-3zM11 6.5h3v3h-3zM2 11h3v3H2zm4.5 0h3v3h-3zM11 11h3v3h-3z"/></svg><span data-i18n="navMatrix"></span></a>
   <a href="#auto" data-v="auto" class="needdata"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M9 1 3 9h4l-1 6 6-8H8z"/></svg><span data-i18n="navAuto"></span></a>
+  <a href="#adoption" data-v="adoption" class="needdata"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 13h12v1.5H2zM3 8h2.2v4H3zm3.9-3h2.2v7H6.9zm3.9-3H13v10h-2.2z"/></svg><span data-i18n="navAdopt"></span></a>
+  <a href="#coverage" data-v="coverage" class="needdata"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h5v5H2zm7 0h5v5H9zM2 9h5v5H2zm7 0h5v5H9zm1 1v3h3v-3z"/></svg><span data-i18n="navCov"></span></a>
+  <a href="#prereq" data-v="prereq" class="needdata"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h10v12H3zm1.5 1.5v9h7v-9zM6 5h4v1.2H6zm0 2.5h4v1.2H6zM6 10h2.5v1.2H6z"/></svg><span data-i18n="navPre"></span></a>
   <a href="#who" data-v="who" class="needdata"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.5 1a5.5 5.5 0 0 1 4.4 8.8l3.9 3.9-1.1 1.1-3.9-3.9A5.5 5.5 0 1 1 6.5 1zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 1.2a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zM4 9.3c.4-1 1.3-1.6 2.5-1.6s2.1.6 2.5 1.6a3.2 3.2 0 0 1-5 0z"/></svg><span data-i18n="navWho"></span></a>
   <a href="#changes" data-v="changes" class="needdata"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h1.5v8.3l1.7-1.7 1.06 1.06L3.75 13.2.24 9.66 1.3 8.6 3 10.3zm8.5 1.8 3.51 3.51-1.06 1.06-1.7-1.7V15h-1.5V6.7l-1.7 1.7-1.06-1.06z"/></svg><span data-i18n="navChanges"></span><span class="badge" id="chgBadge" hidden></span></a>
   <a href="#findings" data-v="findings" class="needdata"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 15 14H1zm-.75 4.5v4h1.5v-4zm0 5v1.5h1.5V10.5z"/></svg><span data-i18n="navFindings"></span><span class="badge" id="findBadge" hidden></span></a>
@@ -353,6 +367,12 @@ footer.f{color:var(--text-3);font-size:12px;margin-top:8px}
       <p class="sub" data-i18n="cnSetupSub"></p>
       <ol class="steps" id="setupSteps"></ol>
     </div>
+  </div>
+  <div class="card" id="anonCard" hidden>
+    <h2 data-i18n="anTitle"></h2><p class="sub" data-i18n="anSub"></p>
+    <div class="field"><label for="anWords" data-i18n="anWords"></label><input id="anWords" autocomplete="off" spellcheck="false"><small data-i18n="anWordsHelp"></small></div>
+    <label class="small muted" style="display:flex;gap:8px;align-items:center;margin:4px 0 12px"><input type="checkbox" id="anJust" checked><span data-i18n="anJust"></span></label>
+    <div class="actions-row"><button class="btn primary" type="button" id="anApply" data-i18n="anApply"></button><button class="btn" type="button" id="anDl" data-i18n="anDl"></button></div>
   </div>
 </section>
 
@@ -413,6 +433,36 @@ footer.f{color:var(--text-3);font-size:12px;margin-top:8px}
   <div class="ph"><h1 data-i18n="navAuto"></h1><p data-i18n="atIntro"></p></div>
   <div class="card"><h2 data-i18n="atSvc"></h2><p class="sub" data-i18n="atSvcSub"></p><div class="scroll"><table class="tbl" id="atTbl"></table></div></div>
   <div class="card"><h2 data-i18n="atCli"></h2><p class="sub" data-i18n="atCliSub"></p><div class="scroll"><table class="tbl" id="acTbl"></table></div></div>
+</section>
+
+<!-- MATURITY -->
+<section class="view" id="v-maturity">
+  <div class="ph-row"><div class="ph"><h1 data-i18n="navMat"></h1><p data-i18n="maIntro"></p></div>
+    <div class="actions-row"><button class="btn primary" type="button" data-deck="1" data-i18n="deckBtn"></button><button class="btn primary" type="button" data-word="1" data-i18n="wordBtn"></button></div></div>
+  <div class="grid" style="grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px" id="maTop"></div>
+  <div class="card"><h2 data-i18n="maControls"></h2><div class="scroll"><table class="tbl" id="maTbl"></table></div></div>
+</section>
+
+<!-- ADOPTION -->
+<section class="view" id="v-adoption">
+  <div class="ph"><h1 data-i18n="navAdopt"></h1><p data-i18n="adIntro"></p></div>
+  <div class="grid kpis" id="adKpis"></div>
+  <div class="card"><h2 data-i18n="adTbl"></h2><p class="sub" id="adSub"></p><div class="scroll"><table class="tbl" id="adTbl"></table></div></div>
+  <div class="card"><h2 data-i18n="adJust"></h2><p class="sub" data-i18n="adJustSub"></p><ul class="todo" id="adJustList"></ul></div>
+</section>
+
+<!-- COVERAGE -->
+<section class="view" id="v-coverage">
+  <div class="ph-row"><div class="ph"><h1 data-i18n="navCov"></h1><p data-i18n="cvIntro"></p></div>
+    <div class="actions-row"><button class="btn" type="button" id="covRun" data-i18n="cvRun" hidden></button></div></div>
+  <div class="grid kpis" id="cvKpis"></div>
+  <div class="card"><h2 data-i18n="cvTbl"></h2><p class="sub" id="cvSub"></p><div class="scroll"><table class="tbl" id="cvTbl"></table></div></div>
+</section>
+
+<!-- PREREQUISITES -->
+<section class="view" id="v-prereq">
+  <div class="ph"><h1 data-i18n="navPre"></h1><p data-i18n="prIntro"></p></div>
+  <div class="card"><ul class="todo" id="prList"></ul></div>
 </section>
 
 <!-- WHO SEES WHAT -->
@@ -934,7 +984,10 @@ function normalize(raw){
   });
   M.autoCli = M.labels.filter(L => L.autoCli);
   extendModel(M, raw);
+  extendModel3(M, raw);
   M.findings = findings(M);
+  M._rawFindings = M.findings;
+  M.maturity = maturity(M);
   return M;
 }
 
@@ -977,6 +1030,7 @@ function findings(M){
   }
   M.autos.forEach(a => { if(a.mode === "sim") add(0, "f_autoSim", a.name); });
   moreFindings(M, add, quote);
+  moreFindings3(M, add, quote);
   return F.sort((x, y) => y.sev - x.sev);
 }
 
@@ -1124,7 +1178,7 @@ function settingLines(c){
 const kvHtml = L => `<dl class="kv">${L.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v).replace(/\n/g, "<br>")}</dd>`).join("")}</dl>`;
 
 /* ---------------- navigation ---------------- */
-const DATA_VIEWS = ["overview", "labels", "policies", "matrix", "auto", "findings", "who", "changes", "dlp", "retention", "sits"];
+const DATA_VIEWS = ["overview", "labels", "policies", "matrix", "auto", "findings", "who", "changes", "dlp", "retention", "sits", "maturity", "adoption", "coverage", "prereq"];
 function go(v){
   if(!S.M && DATA_VIEWS.includes(v)) v = "connect";
   S.view = v;
@@ -1357,6 +1411,7 @@ function renderAll(){
     renderV2();
     const notes = [];
     if(M.raw.demo) notes.push(t("demoOn"));
+    if(M.raw.anonymized) notes.push(t("anBanner"));
     if(!M.raw.demo && M.raw.graph === false) notes.push(t("noGraph"));
     if(M.raw.warnings?.length) notes.push(t("warnFile", M.raw.warnings.length, M.raw.warnings.slice(0, 3).join(" · ") + (M.raw.warnings.length > 3 ? " …" : "")));
     banner(notes.join(" "), M.raw.demo ? "info" : "", M.raw.demo ? `<button class="btn" type="button" onclick="document.getElementById('outBtn').click()">${esc(t("demoExit"))}</button>` : "");
@@ -1859,11 +1914,14 @@ $("#sitQ").oninput = e => { SF.q = e.target.value; renderSits(); };
 $("#sitF").onchange = e => { SF.f = e.target.value; renderSits(); };
 function renderKpis2(){
   const M = S.M, box = $("#kpis2");
-  if(!M.hasPv){ box.hidden = true; return; }
   const k = [];
+  if(M.maturity?.score != null) k.push({l:"navMat", v:`${M.maturity.score}<small>/100</small>`, f:"lvl" + M.maturity.level, c:lvlColor(M.maturity.level), go:"maturity"});
+  if(M.activity) k.push({l:"kUsed", v:`${M.activity.used.length} <small>/ ${M.activity.pub.length}</small>`, f:"kUsedF", c:"var(--pass)", go:"adoption"});
+  if(M.coverage) k.push({l:"kLabeled", v:M.coverage.groups ? Math.round((M.coverage.groups - M.coverage.unlabeled) / M.coverage.groups * 100) + "%" : "—", f:"kLabeledF", c:"#038387", go:"coverage"});
   if(M.dlp) k.push({l:"kDlp", v:`${M.dlp.filter(d => d.mode === "on").length} <small>/ ${M.dlp.filter(d => d.mode === "sim" || d.mode === "simQ").length}</small>`, f:"kDlpF", c:"var(--brand)", go:"dlp"});
   if(M.ret) k.push({l:"kRet", v:`${M.ret.length} <small>/ ${M.ret.filter(d => d.rules.some(r => /delete/.test(r.action))).length}</small>`, f:"kRetF", c:"var(--part)", go:"retention"});
   if(M.sits) k.push({l:"kSit", v:String(M.sits.filter(s => s.custom).length), f:"kSitF", c:"#7b4fd6", go:"sits"});
+  if(!k.length){ box.hidden = true; return; }
   box.hidden = false;
   box.innerHTML = k.map((x, i) => `<div class="card kpi" style="--c:${x.c}" role="button" tabindex="0" data-go="${x.go}"><div class="lbl">${esc(t(x.l))}</div><div class="v">${x.v}</div><div class="foot">${esc(t(x.f))}</div></div>`).join("");
   $$("#kpis2 .kpi").forEach(el => { el.onclick = () => go(el.dataset.go); el.onkeydown = e => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go(el.dataset.go)); });
@@ -1874,7 +1932,7 @@ const expDetailed = () => LS.get("expMode", "detail") === "detail";
 function renderExpMode(){ $$(".expMode").forEach(s => { s.innerHTML = `<option value="synth">${esc(t("expSynth"))}</option><option value="detail">${esc(t("expDetail"))}</option>`; s.value = LS.get("expMode", "detail"); s.onchange = () => LS.set("expMode", s.value); }); }
 
 function renderV2(){
-  renderExpMode(); renderWhoConn();
+  renderExpMode(); renderWhoConn(); renderV3();
   $$(".needpv").forEach(e => e.hidden = !S.M?.hasPv);
   if(!S.M) return;
   renderKpis2(); renderChanges(); renderDlp(); renderRet(); renderSits();
@@ -1885,6 +1943,293 @@ T.en.methodItems.splice(1, 0, "DLP, retention and sensitive information types re
 T.fr.methodItems.splice(1, 0, "DLP, rétention et types d'informations sensibles lus avec Get-DlpCompliancePolicy, Get-DlpComplianceRule, Get-RetentionCompliancePolicy, Get-RetentionComplianceRule, Get-ComplianceTag et Get-DlpSensitiveInformationType.");
 T.en.aboutHtml += `<h3>Version 2</h3><ul><li><b>Who sees what</b>: sign in (delegated, Directory.Read.All, PKCE in a pop-up), type a user: the page reads their administrative units and transitive groups and applies the label policies of the export.</li><li><b>Changes</b>: load an older export as a baseline to list what changed, exportable to Word.</li><li><b>DLP, retention, sensitive information types</b> with their own points of attention.</li><li>Label translations, summary or detailed exports, best-practice checks (label order, number of labels, offline access, users targeted one by one).</li><li>Without Graph in the script, the names of administrative units and groups can be resolved from the page after sign-in.</li></ul>`;
 T.fr.aboutHtml += `<h3>Version 2</h3><ul><li><b>Qui voit quoi</b> : connexion (déléguée, Directory.Read.All, PKCE dans une fenêtre pop-up), puis un utilisateur : la page lit ses unités administratives et ses groupes transitifs et applique les politiques de labels de l'export.</li><li><b>Évolution</b> : chargez un export plus ancien comme référence pour lister ce qui a changé, exportable en Word.</li><li><b>DLP, rétention, types d'informations sensibles</b> avec leurs propres points d'attention.</li><li>Traductions des labels, export synthèse ou détaillé, vérifications de bonnes pratiques (ordre des labels, nombre de labels, accès hors connexion, utilisateurs ciblés un par un).</li><li>Sans Graph dans le script, les noms des unités administratives et des groupes peuvent être résolus depuis la page après connexion.</li></ul>`;
+
+/* ============================================================
+   v3: label adoption (Activity explorer), coverage of groups and Teams,
+   tenant prerequisites, anonymization, maturity score.
+   ============================================================ */
+Object.assign(T.en, {
+  navMat:"Maturity", navAdopt:"Adoption", navCov:"Teams & sites coverage", navPre:"Prerequisites",
+  noData:"Not in this export: run Export-PurviewLabels.ps1 version 2.1 or later.",
+  maIntro:"A score in the spirit of the Zero Trust Assessment: weighted controls on taxonomy, publication, protection, automation, DLP, retention, prerequisites, adoption and coverage. Controls without data are not counted.",
+  maControls:"Controls", maGlobal:"Overall score", maCats:"By area", cControl:"Control", cWeight:"Weight", cResult:"Result", cArea:"Area",
+  lvl0:"Initial", lvl1:"Developing", lvl2:"Advanced", lvl3:"Optimized", pass:"Pass", fail:"To improve", na:"No data", maCount:"{0} of {1} controls passed",
+  ca_tax:"Taxonomy", ca_pub:"Publication", ca_prot:"Protection", ca_auto:"Automation", ca_dlp:"DLP", ca_ret:"Retention", ca_pre:"Prerequisites", ca_use:"Adoption", ca_cov:"Coverage",
+  c_t1:"At most five top-level labels per policy", c_t2:"Every label has a tooltip", c_t3:"Labels ordered from least to most sensitive", c_t4:"No active label left unpublished",
+  c_p1:"A policy reaches all users", c_p2:"A default label is set", c_p3:"Labeling is mandatory", c_p4:"Justification required to lower a label", c_p5:"Policies target groups or administrative units, not users one by one",
+  c_x1:"At least one label encrypts", c_x2:"No label open to any authenticated user", c_x3:"Offline access limited on admin-encrypted labels", c_x4:"Labels for groups & sites published",
+  c_a1:"Service-side auto-labeling enforced", c_a2:"Auto-labeling or recommendation in Office apps",
+  c_d1:"At least one DLP policy enforced", c_d2:"Every DLP rule has an action", c_d3:"Devices covered by DLP",
+  c_r1:"At least one retention policy enabled", c_r2:"No tenant-wide deletion policy",
+  c_q1:"Co-authoring of encrypted files enabled", c_q2:"Labels enabled for SharePoint and OneDrive files", c_q3:"Labels enabled for groups & sites (Entra ID)", c_q4:"Super user feature disabled or limited to a group",
+  c_u1:"At least 80% of published labels used over the period", c_u2:"Less than 10% of label changes are downgrades",
+  c_c1:"At least 80% of Teams have a label", c_c2:"No public group without a label",
+  adIntro:"How labels are really used, from Activity explorer: applied, changed, removed, downgraded. Counts only, no user names.",
+  adTbl:"Activity per label", adSub:"Last {0} days ({1} → {2}), {3} events{4}.", adTrunc:", truncated at 500,000", adJust:"Justifications for lowering or removing a label", adJustSub:"The 30 most frequent texts typed by users.", adNoJust:"No justification in the period.",
+  kEv:"Label events", kEvF:"Applied, changed, removed", kUsed:"Labels used", kUsedF:"Published labels applied at least once", kDown:"Downgrades", kDownF:"Of all label changes and removals", kUnused:"Published, never used", kUnusedF:"In the period",
+  cApplied:"Applied", cChangedTo:"Changed to", cChangedFrom:"Changed from", cRemoved:"Removed", cDowngraded:"Lowered", cWorkloads:"Apps", cTotal:"Total", unknownLabel:"Label not in the export",
+  cvIntro:"Microsoft 365 groups — and their Teams and SharePoint sites — by sensitivity label. Communication sites without a group are not counted.",
+  cvRun:"Analyze with Graph", cvRunning:"Reading the groups…", cvTbl:"Groups per label", cvSub:"Read on {0}: {1} groups, of which {2} Teams.",
+  kGroups:"Microsoft 365 groups", kGroupsF:"Of which Teams", kLabeled:"With a label", kLabeledF:"Groups with a sensitivity label", kNoLbl:"Without label", kNoLblF:"Of which Teams", kPubNoLbl:"Public without label", kPubNoLblF:"Visible to everyone in the tenant",
+  cGroups:"Groups", cTeams:"Teams", cPublic:"Public", cShare:"Share", noLabel:"(no label)",
+  prIntro:"Tenant settings that make labels work end to end. Easy to forget, and they break the user experience silently.",
+  pr_ok:"OK", pr_ko:"To fix", pr_warn:"To check", pr_unk:"Unknown",
+  q_coauth:"Co-authoring of encrypted files", q_coauthW:"Without it, an encrypted document opens read-only for others when it is already open, and AutoSave is off.", q_coauthH:"Set-PolicyConfig -EnableLabelCoauth $true",
+  q_spo:"Sensitivity labels for files in SharePoint and OneDrive", q_spoW:"Without it, SharePoint cannot index, search, co-author or apply DLP to labeled and encrypted files.", q_spoH:"Set-PolicyConfig -EnableSpoAipMigration $true",
+  q_mip:"Sensitivity labels for groups & sites (Entra ID)", q_mipW:"Without EnableMIPLabels, labels for Teams, groups and sites cannot be applied.", q_mipH:"Entra ID group setting Group.Unified: EnableMIPLabels = True (Microsoft Graph PowerShell)",
+  q_su:"Super user feature (Azure Information Protection)", q_suW:"Super users can decrypt any protected content. Keep it disabled, or enabled for a dedicated group, used under control.", q_suH:"Disable-AipServiceSuperUserFeature, or Set-AipServiceSuperUserGroup <group>",
+  q_svc:"Azure Rights Management service activated", q_svcW:"Encryption needs the service activated.", q_svcH:"Enable-AipService",
+  q_pubAll:"A label policy reaches all users", q_pubAllW:"Users outside every policy have no label in Office apps.", q_pubAllH:"Purview portal → Information protection → Label policies",
+  q_valNone:"not configured", q_valOn:"enabled", q_valOff:"disabled", q_users:"{0} individual super user(s)", q_group:"group {0}",
+  anTitle:"Anonymize the loaded export", anSub:"Replaces users, groups, administrative units and e-mail addresses with neutral names, and the words below with “Contoso”, before you share the page, the exports or the JSON. Label names and settings are kept.",
+  anWords:"Words to mask (comma-separated)", anWordsHelp:"Organization and subsidiary names that may appear in label or policy names.", anJust:"Remove the texts typed by users (justifications)",
+  anApply:"Anonymize the page", anDl:"Download the anonymized JSON", anDone:"Export anonymized: the page and the exports now use neutral names.", anBanner:"Anonymized export.",
+  f_unused:"Label “{0}” is published but was not used in the last {1} days.", f_unusedN:"{0} published labels were not used in the last {1} days: {2}.",
+  f_downRate:"“{0}” is lowered or removed in {1}% of its changes ({2} times): check that users understand it.",
+  f_covTeams:"{0}% of Teams have no sensitivity label ({1} of {2}).", f_covPublic:"{0} public groups have no label: their content is visible to everyone in the tenant.",
+  f_pre:"Prerequisite to fix: {0}.",
+  dMat:"Maturity", dAdopt:"Label adoption", dCov:"Coverage of groups and Teams", dPre:"Prerequisites", wMat:"Maturity", wAdopt:"Label adoption", wCov:"Coverage of groups and Teams", wPre:"Prerequisites"
+});
+Object.assign(T.fr, {
+  navMat:"Maturité", navAdopt:"Adoption", navCov:"Couverture Teams & sites", navPre:"Prérequis",
+  noData:"Absent de cet export : lancez Export-PurviewLabels.ps1 en version 2.1 ou plus.",
+  maIntro:"Un score dans l'esprit du Zero Trust Assessment : des contrôles pondérés sur la taxonomie, la publication, la protection, l'automatisation, la DLP, la rétention, les prérequis, l'adoption et la couverture. Les contrôles sans données ne comptent pas.",
+  maControls:"Contrôles", maGlobal:"Score global", maCats:"Par domaine", cControl:"Contrôle", cWeight:"Poids", cResult:"Résultat", cArea:"Domaine",
+  lvl0:"Initial", lvl1:"En progression", lvl2:"Avancé", lvl3:"Optimisé", pass:"Validé", fail:"À améliorer", na:"Pas de données", maCount:"{0} contrôles validés sur {1}",
+  ca_tax:"Taxonomie", ca_pub:"Publication", ca_prot:"Protection", ca_auto:"Automatisation", ca_dlp:"DLP", ca_ret:"Rétention", ca_pre:"Prérequis", ca_use:"Adoption", ca_cov:"Couverture",
+  c_t1:"Au plus cinq labels principaux par politique", c_t2:"Chaque label a une info-bulle", c_t3:"Labels rangés du moins au plus sensible", c_t4:"Aucun label actif laissé non publié",
+  c_p1:"Une politique atteint tous les utilisateurs", c_p2:"Un label par défaut est défini", c_p3:"L'étiquetage est obligatoire", c_p4:"Justification exigée pour baisser un label", c_p5:"Les politiques ciblent des groupes ou des unités administratives, pas des utilisateurs un par un",
+  c_x1:"Au moins un label chiffre", c_x2:"Aucun label ouvert à tout utilisateur authentifié", c_x3:"Accès hors connexion limité sur les labels chiffrés par l'admin", c_x4:"Labels pour groupes & sites publiés",
+  c_a1:"Étiquetage auto côté service appliqué", c_a2:"Étiquetage auto ou recommandation dans les apps Office",
+  c_d1:"Au moins une politique DLP appliquée", c_d2:"Chaque règle DLP a une action", c_d3:"Appareils couverts par la DLP",
+  c_r1:"Au moins une politique de rétention active", c_r2:"Aucune politique de suppression sur tout le tenant",
+  c_q1:"Coédition des fichiers chiffrés activée", c_q2:"Labels activés pour les fichiers SharePoint et OneDrive", c_q3:"Labels activés pour les groupes & sites (Entra ID)", c_q4:"Super utilisateur désactivé ou limité à un groupe",
+  c_u1:"Au moins 80 % des labels publiés utilisés sur la période", c_u2:"Moins de 10 % des changements de label sont des déclassements",
+  c_c1:"Au moins 80 % des Teams ont un label", c_c2:"Aucun groupe public sans label",
+  adIntro:"Comment les labels sont vraiment utilisés, d'après l'explorateur d'activités : posés, changés, retirés, déclassés. Des comptages uniquement, aucun nom d'utilisateur.",
+  adTbl:"Activité par label", adSub:"{0} derniers jours ({1} → {2}), {3} événements{4}.", adTrunc:", tronqué à 500 000", adJust:"Justifications pour baisser ou retirer un label", adJustSub:"Les 30 textes saisis par les utilisateurs les plus fréquents.", adNoJust:"Aucune justification sur la période.",
+  kEv:"Événements de label", kEvF:"Posés, changés, retirés", kUsed:"Labels utilisés", kUsedF:"Labels publiés posés au moins une fois", kDown:"Déclassements", kDownF:"Sur tous les changements et retraits", kUnused:"Publiés, jamais utilisés", kUnusedF:"Sur la période",
+  cApplied:"Posé", cChangedTo:"Changé vers", cChangedFrom:"Changé depuis", cRemoved:"Retiré", cDowngraded:"Déclassé", cWorkloads:"Apps", cTotal:"Total", unknownLabel:"Label absent de l'export",
+  cvIntro:"Groupes Microsoft 365 — et leurs Teams et sites SharePoint — par label de sensibilité. Les sites de communication sans groupe ne sont pas comptés.",
+  cvRun:"Analyser avec Graph", cvRunning:"Lecture des groupes…", cvTbl:"Groupes par label", cvSub:"Lu le {0} : {1} groupes, dont {2} Teams.",
+  kGroups:"Groupes Microsoft 365", kGroupsF:"Dont Teams", kLabeled:"Avec un label", kLabeledF:"Groupes avec un label de sensibilité", kNoLbl:"Sans label", kNoLblF:"Dont Teams", kPubNoLbl:"Publics sans label", kPubNoLblF:"Visibles par tout le tenant",
+  cGroups:"Groupes", cTeams:"Teams", cPublic:"Publics", cShare:"Part", noLabel:"(sans label)",
+  prIntro:"Les réglages du tenant qui font fonctionner les labels de bout en bout. Faciles à oublier, ils cassent l'expérience utilisateur sans bruit.",
+  pr_ok:"OK", pr_ko:"À corriger", pr_warn:"À vérifier", pr_unk:"Inconnu",
+  q_coauth:"Coédition des fichiers chiffrés", q_coauthW:"Sans elle, un document chiffré déjà ouvert s'ouvre en lecture seule pour les autres, et l'enregistrement automatique est coupé.", q_coauthH:"Set-PolicyConfig -EnableLabelCoauth $true",
+  q_spo:"Labels de sensibilité pour les fichiers SharePoint et OneDrive", q_spoW:"Sans ce réglage, SharePoint ne peut ni indexer, ni rechercher, ni coéditer, ni appliquer la DLP aux fichiers étiquetés et chiffrés.", q_spoH:"Set-PolicyConfig -EnableSpoAipMigration $true",
+  q_mip:"Labels de sensibilité pour les groupes & sites (Entra ID)", q_mipW:"Sans EnableMIPLabels, les labels de Teams, de groupes et de sites ne peuvent pas être appliqués.", q_mipH:"Paramètre de groupe Entra ID Group.Unified : EnableMIPLabels = True (Microsoft Graph PowerShell)",
+  q_su:"Fonction super utilisateur (Azure Information Protection)", q_suW:"Les super utilisateurs peuvent déchiffrer tout contenu protégé. À garder désactivée, ou activée pour un groupe dédié, utilisé sous contrôle.", q_suH:"Disable-AipServiceSuperUserFeature, ou Set-AipServiceSuperUserGroup <groupe>",
+  q_svc:"Service Azure Rights Management activé", q_svcW:"Le chiffrement nécessite que le service soit activé.", q_svcH:"Enable-AipService",
+  q_pubAll:"Une politique de labels atteint tous les utilisateurs", q_pubAllW:"Un utilisateur hors de toute politique n'a aucun label dans les apps Office.", q_pubAllH:"Portail Purview → Protection des informations → Politiques de labels",
+  q_valNone:"non configuré", q_valOn:"activé", q_valOff:"désactivé", q_users:"{0} super utilisateur(s) nommé(s)", q_group:"groupe {0}",
+  anTitle:"Anonymiser l'export chargé", anSub:"Remplace les utilisateurs, groupes, unités administratives et adresses e-mail par des noms neutres, et les mots ci-dessous par « Contoso », avant de partager la page, les exports ou le JSON. Les noms et réglages des labels sont conservés.",
+  anWords:"Mots à masquer (séparés par des virgules)", anWordsHelp:"Noms de l'organisation et des filiales qui peuvent apparaître dans les noms de labels ou de politiques.", anJust:"Retirer les textes saisis par les utilisateurs (justifications)",
+  anApply:"Anonymiser la page", anDl:"Télécharger le JSON anonymisé", anDone:"Export anonymisé : la page et les exports utilisent maintenant des noms neutres.", anBanner:"Export anonymisé.",
+  f_unused:"Le label « {0} » est publié mais n'a pas été utilisé sur les {1} derniers jours.", f_unusedN:"{0} labels publiés n'ont pas été utilisés sur les {1} derniers jours : {2}.",
+  f_downRate:"« {0} » est baissé ou retiré dans {1} % de ses changements ({2} fois) : vérifiez que les utilisateurs le comprennent.",
+  f_covTeams:"{0} % des Teams n'ont pas de label de sensibilité ({1} sur {2}).", f_covPublic:"{0} groupes publics n'ont pas de label : leur contenu est visible par tout le tenant.",
+  f_pre:"Prérequis à corriger : {0}.",
+  dMat:"Maturité", dAdopt:"Adoption des labels", dCov:"Couverture des groupes et Teams", dPre:"Prérequis", wMat:"Maturité", wAdopt:"Adoption des labels", wCov:"Couverture des groupes et Teams", wPre:"Prérequis"
+});
+
+/* ---------------- model ---------------- */
+function extendModel3(M, raw){
+  // adoption
+  const A = raw.activity;
+  M.labels.forEach(L => L.usage = null);
+  if(A && Array.isArray(A.byLabel)){
+    const rows = [], unknown = [];
+    A.byLabel.forEach(r => {
+      const L = M.byKey.get(keyOf(r.label)) || M.byKey.get(keyOf(String(r.label).split(/[\\/]/).pop()));
+      const u = {applied:+r.applied || 0, changedTo:+r.changedTo || 0, changedFrom:+r.changedFrom || 0, removed:+r.removed || 0, down:+r.downgradedFrom || 0, workloads:Object.keys(r.workloads || {}).filter(k => (r.workloads[k] || 0) > 0)};
+      u.total = u.applied + u.changedTo + u.changedFrom + u.removed;
+      if(L){ L.usage = u; rows.push({L, u}); } else if(r.label !== "(none)") unknown.push({name:r.label, u});
+    });
+    const pub = M.labels.filter(L => !L.isGroup && !L.disabled && L.policies.some(P => P.enabled));
+    pub.forEach(L => { if(!L.usage){ L.usage = {applied:0, changedTo:0, changedFrom:0, removed:0, down:0, workloads:[], total:0}; rows.push({L, u:L.usage}); } });
+    const changes = rows.reduce((s, r) => s + r.u.changedFrom + r.u.removed, 0), down = rows.reduce((s, r) => s + r.u.down, 0);
+    M.activity = {days:A.days, from:A.from, to:A.to, total:A.total || 0, truncated:!!A.truncated, rows:rows.sort((a, b) => b.u.applied + b.u.changedTo - (a.u.applied + a.u.changedTo)), unknown,
+      justifications:A.justifications || [], pub, used:pub.filter(L => L.usage.applied + L.usage.changedTo > 0), unused:pub.filter(L => L.usage.applied + L.usage.changedTo === 0),
+      changes, down, downRate:changes ? down / changes : 0};
+  } else M.activity = null;
+  // coverage
+  const C = raw.coverage;
+  if(C && C.groups != null){
+    const by = (C.byLabel || []).map(b => ({L:M.byKey.get(keyOf(b.labelId)) || null, name:b.name || b.labelId, groups:+b.groups || 0, teams:+b.teams || 0, pub:+b.public || 0})).sort((a, b) => b.groups - a.groups);
+    by.forEach(b => { if(b.L) b.L.coverage = b; });
+    M.coverage = {groups:+C.groups || 0, teams:+C.teams || 0, unlabeled:+C.unlabeled || 0, unlabeledTeams:+C.unlabeledTeams || 0, unlabeledPublic:+C.unlabeledPublic || 0, by, at:C.at};
+  } else M.coverage = null;
+  // prerequisites
+  const pc = raw.policyConfig || null, ts = raw.tenantSettings || null, aip = raw.aip || null;
+  const pcv = k => { if(!pc) return undefined; const e = Object.entries(pc).find(([x]) => x.toLowerCase() === k.toLowerCase()); return e ? e[1] : null; };
+  const st = v => v === undefined ? "unk" : truthy(v) ? "ok" : "ko";
+  const val = v => v === undefined ? "" : v == null || v === "" ? t("q_valNone") : truthy(v) ? t("q_valOn") : t("q_valOff");
+  const P = [];
+  P.push({k:"coauth", st:st(pcv("EnableLabelCoauth")), val:val(pcv("EnableLabelCoauth"))});
+  P.push({k:"spo", st:st(pcv("EnableSpoAipMigration")), val:val(pcv("EnableSpoAipMigration"))});
+  P.push({k:"mip", st:ts ? (truthy(ts.enableMIPLabels) ? "ok" : "ko") : "unk", val:ts ? (truthy(ts.enableMIPLabels) ? t("q_valOn") : /notconfigured/i.test(ts.enableMIPLabels || "") ? t("q_valNone") : t("q_valOff")) : ""});
+  if(aip){
+    const on = /enabled/i.test(aip.superUserFeature || ""), users = (aip.superUsers || []).filter(Boolean), grp = aip.superUserGroup || "";
+    P.push({k:"su", st:!on ? "ok" : users.length ? "warn" : grp ? "ok" : "warn", val:!on ? t("q_valOff") : [t("q_valOn"), users.length ? t("q_users", users.length) : "", grp ? t("q_group", grp) : ""].filter(Boolean).join(" · ")});
+    P.push({k:"svc", st:/enabled/i.test(aip.functionalState || "") ? "ok" : aip.functionalState ? "ko" : "unk", val:aip.functionalState || ""});
+  } else P.push({k:"su", st:"unk", val:""});
+  P.push({k:"pubAll", st:M.policies.some(x => x.enabled && x.aud.kind === "all") ? "ok" : "warn", val:""});
+  M.prereqs = P;
+  M.hasPrereqData = !!(pc || ts || aip);
+}
+
+/* ---------------- maturity ---------------- */
+function maturity(M){
+  const F = new Set((M._rawFindings || []).map(f => f.key));
+  const has = k => F.has(k) || F.has(k + "N");
+  const act = M.policies.filter(P => P.enabled), LB = M.labels.filter(L => !L.isGroup && !L.disabled);
+  const pre = k => { const p = M.prereqs.find(x => x.k === k); return !p || p.st === "unk" ? null : p.st === "ok"; };
+  const C = [
+    ["tax", "t1", 2, !has("f_tooMany")], ["tax", "t2", 1, !has("f_noTip")], ["tax", "t3", 2, !has("f_order")], ["tax", "t4", 1, !has("f_unpub")],
+    ["pub", "p1", 3, act.some(P => P.aud.kind === "all") || (act.length > 0 && act.every(P => P.aud.kind === "au"))], ["pub", "p2", 2, act.some(P => P.cfg.defDoc)], ["pub", "p3", 2, act.some(P => P.cfg.mand)],
+    ["pub", "p4", 2, act.some(P => P.cfg.justify)], ["pub", "p5", 1, !has("f_manyUsers")],
+    ["prot", "x1", 3, LB.some(L => L.prot === "enc")], ["prot", "x2", 3, !has("f_encAuth")], ["prot", "x3", 1, !has("f_offline")], ["prot", "x4", 1, LB.some(L => L.scopes.includes("sites") && L.policies.some(P => P.enabled))],
+    ["auto", "a1", 2, M.autos.some(a => a.mode === "on")], ["auto", "a2", 1, M.autoCli.length > 0],
+    ["dlp", "d1", 3, M.dlp ? M.dlp.some(d => d.mode === "on") : null], ["dlp", "d2", 1, M.dlp ? !has("f_dlpNoAct") : null], ["dlp", "d3", 1, M.dlp ? M.dlp.some(d => d.mode === "on" && d.locs.some(l => l.key === "EndpointDlpLocation")) : null],
+    ["ret", "r1", 2, M.ret ? M.ret.some(r => r.enabled) : null], ["ret", "r2", 2, M.ret ? !has("f_retDelAll") : null],
+    ["pre", "q1", 2, pre("coauth")], ["pre", "q2", 3, pre("spo")], ["pre", "q3", 2, pre("mip")], ["pre", "q4", 2, pre("su")],
+    ["use", "u1", 2, M.activity && M.activity.pub.length ? M.activity.used.length / M.activity.pub.length >= .8 : null], ["use", "u2", 1, M.activity && M.activity.changes >= 20 ? M.activity.downRate < .1 : null],
+    ["cov", "c1", 2, M.coverage && M.coverage.teams ? 1 - M.coverage.unlabeledTeams / M.coverage.teams >= .8 : null], ["cov", "c2", 2, M.coverage ? M.coverage.unlabeledPublic === 0 : null]
+  ].map(([cat, id, w, ok]) => ({cat, id, w, ok:ok == null ? null : !!ok}));
+  const score = list => { const a = list.filter(c => c.ok !== null), tot = a.reduce((s, c) => s + c.w, 0); return tot ? Math.round(a.filter(c => c.ok).reduce((s, c) => s + c.w, 0) / tot * 100) : null; };
+  const cats = ["tax", "pub", "prot", "auto", "dlp", "ret", "pre", "use", "cov"].map(k => ({k, score:score(C.filter(c => c.cat === k)), n:C.filter(c => c.cat === k && c.ok !== null).length}));
+  const g = score(C);
+  return {controls:C, cats, score:g, level:g == null ? 0 : g < 40 ? 0 : g < 70 ? 1 : g < 90 ? 2 : 3, passed:C.filter(c => c.ok).length, applicable:C.filter(c => c.ok !== null).length};
+}
+const lvlColor = l => ["var(--fail)", "var(--part)", "var(--brand)", "var(--pass)"][l];
+const lvlHex = l => ["C50F1F", "8A3707", "0F6CBD", "107C10"][l];
+const pctColor = p => p == null ? "var(--na)" : p < 40 ? "var(--fail)" : p < 70 ? "var(--part)" : p < 90 ? "var(--brand)" : "var(--pass)";
+
+/* ---------------- more checks ---------------- */
+function moreFindings3(M, add, quote){
+  const A = M.activity;
+  if(A && A.days){
+    const un = A.unused.map(L => L.path);
+    if(un.length === 1) add(1, "f_unused", un[0], A.days); else if(un.length) add(1, "f_unusedN", un.length, A.days, quote(un));
+    A.rows.forEach(({L, u}) => { const ch = u.changedFrom + u.removed; if(ch >= 20 && u.down / ch >= .2) add(1, "f_downRate", L.path, Math.round(u.down / ch * 100), u.down); });
+  }
+  const C = M.coverage;
+  if(C){
+    if(C.teams && C.unlabeledTeams / C.teams > .2) add(C.unlabeledTeams / C.teams > .5 ? 2 : 1, "f_covTeams", Math.round(C.unlabeledTeams / C.teams * 100), fmtN(C.unlabeledTeams), fmtN(C.teams));
+    if(C.unlabeledPublic) add(1, "f_covPublic", fmtN(C.unlabeledPublic));
+  }
+  (M.prereqs || []).filter(p => p.st === "ko").forEach(p => add(3, "f_pre", t("q_" + p.k)));
+}
+
+/* ---------------- render ---------------- */
+const noData = () => `<div class="card empty-st">${esc(t("noData"))}</div>`;
+function renderMaturity(){
+  const X = S.M.maturity;
+  $("#maTop").innerHTML = `<div class="card score" style="--c:${lvlColor(X.level)};--p:${X.score ?? 0}"><div class="lbl small muted">${esc(t("maGlobal"))}</div><div class="ring"><b>${X.score ?? "—"}</b></div><div class="lvl">${esc(t("lvl" + X.level))}</div><div class="small muted">${esc(t("maCount", X.passed, X.applicable))}</div></div>
+    <div class="card"><h2>${esc(t("maCats"))}</h2><div class="cats">${X.cats.map(c => `<div class="cat" style="--c:${pctColor(c.score)}"><span>${esc(t("ca_" + c.k))}</span><span class="bar"><i style="width:${c.score ?? 0}%"></i></span><span class="pct">${c.score == null ? "—" : c.score + "%"}</span></div>`).join("")}</div></div>`;
+  $("#maTbl").innerHTML = `<thead><tr><th>${esc(t("cArea"))}</th><th>${esc(t("cControl"))}</th><th class="num">${esc(t("cWeight"))}</th><th>${esc(t("cResult"))}</th></tr></thead><tbody>${X.controls.map(c => `<tr style="cursor:default"><td class="small muted">${esc(t("ca_" + c.cat))}</td><td>${esc(t("c_" + c.id))}</td><td class="num">${"●".repeat(c.w)}</td>
+    <td>${c.ok === null ? `<span class="pill st-na">${esc(t("na"))}</span>` : c.ok ? `<span class="pill st-pass">${esc(t("pass"))}</span>` : `<span class="pill st-fail">${esc(t("fail"))}</span>`}</td></tr>`).join("")}</tbody>`;
+}
+function kpiCards(id, list){ $(id).innerHTML = list.map(x => `<div class="card kpi" style="--c:${x.c}"><div class="lbl">${esc(t(x.l))}</div><div class="v">${x.v}</div><div class="foot">${esc(x.f)}</div></div>`).join(""); }
+function renderAdoption(){
+  const A = S.M.activity;
+  if(!A){ $("#adKpis").innerHTML = ""; $("#adTbl").innerHTML = ""; $("#adSub").textContent = t("noData"); $("#adJustList").innerHTML = ""; return; }
+  kpiCards("#adKpis", [{l:"kEv", v:fmtN(A.total), f:t("kEvF"), c:"var(--brand)"}, {l:"kUsed", v:`${A.used.length} <small>/ ${A.pub.length}</small>`, f:t("kUsedF"), c:"var(--pass)"},
+    {l:"kDown", v:Math.round(A.downRate * 100) + "%", f:t("kDownF"), c:"var(--part)"}, {l:"kUnused", v:String(A.unused.length), f:t("kUnusedF"), c:"var(--fail)"}]);
+  $("#adSub").textContent = t("adSub", A.days, fmtDate(A.from), fmtDate(A.to), fmtN(A.total), A.truncated ? t("adTrunc") : "");
+  const max = Math.max(1, ...A.rows.map(r => r.u.applied + r.u.changedTo));
+  $("#adTbl").innerHTML = `<thead><tr><th>${esc(t("cLabel"))}</th><th class="num">${esc(t("cApplied"))}</th><th class="num">${esc(t("cChangedTo"))}</th><th class="num">${esc(t("cChangedFrom"))}</th><th class="num">${esc(t("cRemoved"))}</th><th class="num">${esc(t("cDowngraded"))}</th><th>${esc(t("cWorkloads"))}</th></tr></thead><tbody>${A.rows.map(({L, u}) => `<tr data-lid="${esc(L.id)}">
+    <td><span class="lname">${dot(L.color)}${esc(L.path)}</span><div><span class="minibar" style="width:${Math.round((u.applied + u.changedTo) / max * 160)}px"></span></div></td>
+    <td class="num">${fmtN(u.applied)}</td><td class="num">${fmtN(u.changedTo)}</td><td class="num">${fmtN(u.changedFrom)}</td><td class="num">${fmtN(u.removed)}</td><td class="num">${u.down ? `<b style="color:var(--part)">${fmtN(u.down)}</b>` : "0"}</td><td class="small">${esc(u.workloads.join(", "))}</td></tr>`).join("")}
+    ${A.unknown.map(x => `<tr style="cursor:default"><td><span class="muted">${esc(x.name)}</span><div class="small muted">${esc(t("unknownLabel"))}</div></td><td class="num">${fmtN(x.u.applied)}</td><td class="num">${fmtN(x.u.changedTo)}</td><td class="num">${fmtN(x.u.changedFrom)}</td><td class="num">${fmtN(x.u.removed)}</td><td class="num">${fmtN(x.u.down)}</td><td></td></tr>`).join("")}</tbody>`;
+  $$("#adTbl tbody tr[data-lid]").forEach(r => r.onclick = () => openFly(r.dataset.lid));
+  const lab = k => { const L = S.M.byKey.get(keyOf(k)); return L ? L.path : k || "—"; };
+  $("#adJustList").innerHTML = A.justifications.length ? A.justifications.map(j => `<li><span class="pill st-na">${fmtN(j.count)}</span><div><div>« ${esc(j.text)} »</div><div class="small muted">${esc(lab(j.from))}${j.to ? " → " + esc(lab(j.to)) : ""}</div></div></li>`).join("") : `<li class="ok"><i>✓</i><div>${esc(t("adNoJust"))}</div></li>`;
+}
+function renderCoverage(){
+  const C = S.M.coverage;
+  $("#covRun").hidden = !SS.get("tok") || !!S.raw.demo;
+  if(!C){ $("#cvKpis").innerHTML = ""; $("#cvTbl").innerHTML = ""; $("#cvSub").textContent = t("noData"); return; }
+  const lab = C.groups - C.unlabeled;
+  kpiCards("#cvKpis", [{l:"kGroups", v:fmtN(C.groups), f:t("kGroupsF") + SEP() + fmtN(C.teams), c:"var(--brand)"}, {l:"kLabeled", v:C.groups ? Math.round(lab / C.groups * 100) + "%" : "—", f:t("kLabeledF"), c:"var(--pass)"},
+    {l:"kNoLbl", v:fmtN(C.unlabeled), f:t("kNoLblF") + SEP() + fmtN(C.unlabeledTeams), c:"var(--part)"}, {l:"kPubNoLbl", v:fmtN(C.unlabeledPublic), f:t("kPubNoLblF"), c:"var(--fail)"}]);
+  $("#cvSub").textContent = t("cvSub", fmtDate(C.at || S.raw.exportedAt), fmtN(C.groups), fmtN(C.teams));
+  const rows = [...C.by, {L:null, name:t("noLabel"), groups:C.unlabeled, teams:C.unlabeledTeams, pub:C.unlabeledPublic, none:true}];
+  $("#cvTbl").innerHTML = `<thead><tr><th>${esc(t("cLabel"))}</th><th class="num">${esc(t("cGroups"))}</th><th class="num">${esc(t("cTeams"))}</th><th class="num">${esc(t("cPublic"))}</th><th>${esc(t("cShare"))}</th></tr></thead><tbody>${rows.map(r => `<tr ${r.L ? `data-lid="${esc(r.L.id)}"` : `style="cursor:default"`}>
+    <td>${r.L ? `<span class="lname">${dot(r.L.color)}${esc(r.L.path)}</span>` : `<span class="${r.none ? "" : "muted"}">${esc(r.name)}</span>`}</td><td class="num">${fmtN(r.groups)}</td><td class="num">${fmtN(r.teams)}</td><td class="num">${r.none && r.pub ? `<b style="color:var(--fail)">${fmtN(r.pub)}</b>` : fmtN(r.pub)}</td>
+    <td><span class="minibar" style="width:${C.groups ? Math.round(r.groups / C.groups * 200) : 0}px;${r.none ? "background:var(--part)" : ""}"></span><span class="small muted">${C.groups ? Math.round(r.groups / C.groups * 100) : 0}%</span></td></tr>`).join("")}</tbody>`;
+  $$("#cvTbl tbody tr[data-lid]").forEach(r => r.onclick = () => openFly(r.dataset.lid));
+}
+// coverage computed from the page, after sign-in
+$("#covRun").onclick = async () => {
+  const b = $("#covRun"); b.disabled = true; $("#cvSub").innerHTML = `<span class="spin"></span> ${esc(t("cvRunning"))}`;
+  try{
+    const cov = {groups:0, teams:0, unlabeled:0, unlabeledTeams:0, unlabeledPublic:0, byLabel:{}};
+    let url = "/v1.0/groups?$filter=groupTypes/any(c:c eq 'Unified')&$select=id,assignedLabels,resourceProvisioningOptions,visibility&$top=999";
+    while(url){ const j = await g(url); (j.value || []).forEach(x => { const team = (x.resourceProvisioningOptions || []).includes("Team"); cov.groups++; if(team) cov.teams++;
+      const l = (x.assignedLabels || [])[0]; if(!l){ cov.unlabeled++; if(team) cov.unlabeledTeams++; if(x.visibility === "Public") cov.unlabeledPublic++; return; }
+      const e = cov.byLabel[l.labelId] = cov.byLabel[l.labelId] || {labelId:l.labelId, name:l.displayName, groups:0, teams:0, public:0}; e.groups++; if(team) e.teams++; if(x.visibility === "Public") e.public++; });
+      url = j["@odata.nextLink"]; }
+    cov.byLabel = Object.values(cov.byLabel); cov.at = new Date().toISOString();
+    S.raw.coverage = cov;
+    try{ const gs = (await g("/v1.0/groupSettings")).value?.find(x => x.displayName === "Group.Unified"); S.raw.tenantSettings = Object.assign(S.raw.tenantSettings || {}, {enableMIPLabels:gs ? String(gs.values.find(v => v.name === "EnableMIPLabels")?.value ?? "notConfigured") : "notConfigured"}); }catch{}
+    S.M = normalize(S.raw); if(LS.get("keep", false)) LS.set("last", S.raw); renderAll();
+  }catch(e){ $("#cvSub").textContent = e.message; }
+  b.disabled = false;
+};
+function renderPrereq(){
+  const P = S.M.prereqs, cls = {ok:"ok", ko:"bad", warn:"warn", unk:""}, pill = {ok:"st-pass", ko:"st-fail", warn:"st-part", unk:"st-na"};
+  $("#prList").innerHTML = P.map(p => `<li class="${cls[p.st]}"><span class="pill ${pill[p.st]}">${esc(t("pr_" + p.st))}</span><div><b>${esc(t("q_" + p.k))}</b>${p.val ? ` <span class="muted">· ${esc(p.val)}</span>` : ""}
+    <div class="small muted">${esc(t("q_" + p.k + "W"))}</div>${p.st !== "ok" ? `<div class="small" style="margin-top:4px"><code>${esc(t("q_" + p.k + "H"))}</code></div>` : ""}</div></li>`).join("") + (S.M.hasPrereqData ? "" : `<li><div class="small muted">${esc(t("noData"))}</div></li>`);
+}
+
+/* ---------------- anonymization ---------------- */
+function anonymizeRaw(src, words, dropJust){
+  const raw = JSON.parse(JSON.stringify(src));
+  const map = new Map(), cnt = {user:0, group:0, au:0};
+  const alias = (kind, key) => { const k = kind + "|" + keyOf(key); if(!map.has(k)){ cnt[kind]++; map.set(k, kind === "au" ? `AU ${String(cnt.au).padStart(2, "0")}` : kind === "group" ? `Group ${cnt.group}` : `User ${cnt.user}`); } return map.get(k); };
+  const mailAlias = m => { const k = "mail|" + keyOf(m); if(!map.has(k)) map.set(k, `user${map.size + 1}@contoso.com`); return map.get(k); };
+  const W = words.split(",").map(x => x.trim()).filter(x => x.length > 1).sort((a, b) => b.length - a.length);
+  const wre = W.length ? new RegExp(W.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi") : null;
+  const scrub = s => { if(typeof s !== "string") return s; let o = s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, m => mailAlias(m)); if(wre) o = o.replace(wre, "Contoso"); return o; };
+  // principals and locations
+  const pk = new Map();
+  (raw.principals || []).forEach(p => { const a = alias(p.kind === "user" ? "user" : "group", p.key || p.id || p.name); [p.key, p.id, p.mail, p.name].forEach(k => k && pk.set(keyOf(k), a));
+    p.name = a; p.mail = p.mail ? mailAlias(p.mail) : null; p.key = p.mail || a; });
+  const fixLoc = l => { if(!l || /^all$/i.test(l.name || "")) return l; const a = [l.id, l.name, l.display].map(k => k && pk.get(keyOf(k))).find(Boolean) || alias(/@/.test(l.name || "") ? "user" : "group", l.id || l.name);
+    l.display = a; l.name = /@/.test(l.name || "") ? mailAlias(l.name) : a; return l; };
+  const walkLocs = o => Object.keys(o || {}).forEach(k => { if(Array.isArray(o[k]) && /location|exception|^exchange$|^groups$|^sharepoint$|^onedrive$/i.test(k)) o[k] = o[k].map(x => typeof x === "object" ? fixLoc(x) : x); });
+  (raw.policies || []).forEach(walkLocs); (raw.autoPolicies || []).forEach(walkLocs);
+  [...(raw.dlp || []), ...(raw.retention || [])].forEach(d => walkLocs(d.locations));
+  (raw.adminUnits || []).forEach(a => { a.name = alias("au", a.id); a.description = ""; a.membershipRule = a.membershipRule ? "(rule)" : null; });
+  if(raw.coverage) (raw.coverage.byLabel || []).forEach(b => b.name = scrub(b.name));
+  if(raw.activity){ if(dropJust) raw.activity.justifications = []; else raw.activity.justifications.forEach(j => j.text = scrub(j.text)); }
+  if(raw.aip){ raw.aip.superUsers = (raw.aip.superUsers || []).map(m => mailAlias(m)); raw.aip.superUserGroup = raw.aip.superUserGroup ? mailAlias(raw.aip.superUserGroup) : ""; }
+  // every other string: e-mail addresses and the masked words
+  const deep = o => { if(Array.isArray(o)) return o.map(deep); if(o && typeof o === "object"){ Object.keys(o).forEach(k => { if(k !== "raw") o[k] = deep(o[k]); else delete o[k]; }); return o; } return scrub(o); };
+  deep(raw);
+  raw.org = {name:"Contoso", domain:"contoso.onmicrosoft.com", users:src.org?.users ?? null, id:null};
+  raw.exportedBy = null; raw.anonymized = true; delete raw.demoDirectory;
+  return raw;
+}
+$("#anApply").onclick = () => { if(!S.raw) return; const base = S.base; load(anonymizeRaw(S.raw, $("#anWords").value, $("#anJust").checked), {restore:true}); if(base) setBase(anonymizeRaw(base.raw, $("#anWords").value, $("#anJust").checked)); renderAll(); toast(t("anDone")); };
+$("#anDl").onclick = () => { if(!S.raw) return; const a = S.raw.anonymized ? S.raw : anonymizeRaw(S.raw, $("#anWords").value, $("#anJust").checked); download("purview-labels-anonymized-" + stamp() + ".json", JSON.stringify(a, null, 1), "application/json"); };
+
+function renderV3(){
+  $("#anonCard").hidden = !S.M || !!S.raw?.demo;
+  if(!S.M) return;
+  if(!$("#anWords").value){ const org = S.M.org.name || "", dom = (S.M.org.domain || "").split(".")[0]; $("#anWords").value = [...new Set([org, dom].filter(x => x && !/contoso/i.test(x)))].join(", "); }
+  renderMaturity(); renderAdoption(); renderCoverage(); renderPrereq();
+}
+T.en.methodItems.push("Adoption: Export-ActivityExplorerData (LabelApplied, LabelChanged, LabelRemoved), one window per day, aggregated per label in the script: no user name leaves the tenant. A change or removal with a justification counts as a downgrade.",
+  "Coverage: Microsoft 365 groups read with Microsoft Graph (assignedLabels, resourceProvisioningOptions, visibility). Prerequisites: Get-PolicyConfig, Entra ID group setting Group.Unified, AIPService (super user feature).",
+  "Maturity: weighted controls; score = weight of passed controls / weight of controls with data.");
+T.fr.methodItems.push("Adoption : Export-ActivityExplorerData (LabelApplied, LabelChanged, LabelRemoved), une fenêtre par jour, agrégée par label dans le script : aucun nom d'utilisateur ne sort du tenant. Un changement ou un retrait avec justification compte comme un déclassement.",
+  "Couverture : groupes Microsoft 365 lus avec Microsoft Graph (assignedLabels, resourceProvisioningOptions, visibility). Prérequis : Get-PolicyConfig, paramètre de groupe Entra ID Group.Unified, AIPService (super utilisateur).",
+  "Maturité : contrôles pondérés ; score = poids des contrôles validés / poids des contrôles avec données.");
+T.en.aboutHtml += `<h3>Version 2.1</h3><ul><li><b>Maturity</b> score (28 weighted controls, 9 areas), <b>Adoption</b> from Activity explorer (counts only), <b>Teams &amp; sites coverage</b>, <b>Prerequisites</b> (co-authoring, SharePoint/OneDrive labeling, labels for groups, super user).</li><li><b>Anonymization</b> of the loaded export before sharing the page, the exports or the JSON.</li></ul>`;
+T.fr.aboutHtml += `<h3>Version 2.1</h3><ul><li>Score de <b>maturité</b> (28 contrôles pondérés, 9 domaines), <b>adoption</b> d'après l'explorateur d'activités (comptages uniquement), <b>couverture Teams &amp; sites</b>, <b>prérequis</b> (coédition, labels SharePoint/OneDrive, labels de groupes, super utilisateur).</li><li><b>Anonymisation</b> de l'export chargé avant de partager la page, les exports ou le JSON.</li></ul>`;
 
 /* ---------------- PowerPoint ---------------- */
 async function buildDeck(){
@@ -1929,6 +2274,21 @@ async function buildDeck(){
   const pk = ["enc", "mark", "site", "none"], tk = ["all", "au", "some", "none"];
   s.addChart(p.ChartType.bar, [{name:t("dProt"), labels:pk.map(v => t("p_" + v)), values:pk.map(v => LB.filter(L => L.prot === v).length)}], chartOpt(0.5, t("dProt"), ["C50F1F", "8A5300", "107C10", "B0B0B0"]));
   s.addChart(p.ChartType.bar, [{name:t("dTarget"), labels:tk.map(v => t("tg_" + v)), values:tk.map(v => act.filter(P => P.aud.kind === v).length)}], chartOpt(6.8, t("dTarget"), ["107C10", BRAND, "7B4FD6", "B0B0B0"]));
+
+  // 2b. Maturity
+  const MX = M.maturity;
+  if(MX && MX.score != null){
+    s = p.addSlide(); frame(s, t("dMat") + " · " + MX.score + "/100", t("lvl" + MX.level) + "  ·  " + t("maCount", MX.passed, MX.applicable));
+    s.addShape(p.ShapeType.ellipse, {x:0.7, y:1.7, w:2.6, h:2.6, fill:{color:"FFFFFF"}, line:{color:lvlHex(MX.level), width:10}});
+    s.addText([{text:String(MX.score), options:{fontSize:44, bold:true, color:lvlHex(MX.level), breakLine:true}}, {text:t("lvl" + MX.level), options:{fontSize:13, color:MUTE}}], {x:0.7, y:1.7, w:2.6, h:2.6, align:"center", valign:"middle", fontFace:FONT});
+    const cs = MX.cats.filter(c => c.score != null);
+    s.addChart(p.ChartType.bar, [{name:t("maCats"), labels:cs.map(c => t("ca_" + c.k)), values:cs.map(c => c.score)}], {x:3.9, y:1.35, w:4.2, h:5.5, barDir:"bar", catAxisOrientation:"maxMin", valAxisMaxVal:100, valAxisMinVal:0,
+      chartColors:[BRAND], showValue:true, dataLabelFontSize:10, catAxisLabelFontSize:10, valAxisLabelFontSize:8, catAxisLabelFontFace:FONT, showLegend:false, valGridLine:{color:"EEEEEE", size:0.5}});
+    const fails = MX.controls.filter(c => c.ok === false).sort((a, b) => b.w - a.w);
+    s.addText(t("fail"), {x:8.4, y:1.35, w:4.5, h:0.35, fontFace:FONT, fontSize:13, bold:true, color:INK});
+    s.addText(fails.length ? fails.slice(0, 12).map(c => ({text:"●".repeat(c.w) + "  " + t("c_" + c.id), options:{bullet:false, breakLine:true, color:INK}})) : [{text:"—", options:{color:MUTE}}],
+      {x:8.4, y:1.75, w:4.5, h:5.1, fontFace:FONT, fontSize:10, valign:"top", paraSpaceAfter:4});
+  }
 
   // 3. Taxonomy
   const per = 11, pages = Math.max(1, Math.ceil(M.labels.length / per));
@@ -2034,6 +2394,28 @@ async function buildDeck(){
     s.addTable(rows, Object.assign({x:0.5, y:1.45, w:12.3, colW:[2.8, 2.4, 1.4, 2.2, 3.5], fontSize:10}, TB));
   }
 
+  // 9a. Prerequisites, adoption, coverage
+  if(M.hasPrereqData){
+    s = p.addSlide(); frame(s, t("dPre"), t("prIntro"));
+    const PC = {ok:"107C10", ko:"C50F1F", warn:"8A3707", unk:MUTE};
+    s.addTable([hdr([t("cResult"), t("cControl"), t("wValue"), ""])].concat(M.prereqs.map(q => [{text:t("pr_" + q.st), options:{bold:true, color:PC[q.st]}}, {text:t("q_" + q.k), options:{bold:true}}, {text:q.val || "—"},
+      {text:q.st === "ok" ? "" : t("q_" + q.k + "H"), options:{fontSize:8.5, fontFace:"Consolas", color:MUTE}}])), Object.assign({x:0.5, y:1.45, w:12.3, colW:[1.3, 4.2, 2.6, 4.2], fontSize:10}, TB));
+  }
+  const AD = M.activity;
+  if(AD){
+    s = p.addSlide(); frame(s, t("dAdopt"), t("adSub", AD.days, fmtDate(AD.from), fmtDate(AD.to), fmtN(AD.total), AD.truncated ? t("adTrunc") : ""));
+    s.addTable([hdr([t("cLabel"), t("cApplied"), t("cChangedTo"), t("cChangedFrom"), t("cRemoved"), t("cDowngraded")])].concat(AD.rows.slice(0, 14).map(({L, u}) => [{text:[{text:"● ", options:{color:hex(L.color)}}, {text:L.path}]},
+      ...[u.applied, u.changedTo, u.changedFrom, u.removed].map(v => ({text:fmtN(v), options:{align:"right", color:v ? INK : "C50F1F"}})), {text:fmtN(u.down), options:{align:"right", bold:!!u.down, color:u.down ? "8A3707" : MUTE}}])),
+      Object.assign({x:0.5, y:1.45, w:12.3, colW:[5.3, 1.4, 1.4, 1.4, 1.4, 1.4], fontSize:10}, TB));
+  }
+  const CV = M.coverage;
+  if(CV){
+    s = p.addSlide(); frame(s, t("dCov"), t("cvSub", fmtDate(CV.at || M.raw.exportedAt), fmtN(CV.groups), fmtN(CV.teams)));
+    const rows = [...CV.by.slice(0, 11).map(b => [b.L ? b.L.path : b.name, b.groups, b.teams, b.pub]), [t("noLabel"), CV.unlabeled, CV.unlabeledTeams, CV.unlabeledPublic]];
+    s.addTable([hdr([t("cLabel"), t("cGroups"), t("cTeams"), t("cPublic"), t("cShare")])].concat(rows.map((r, i) => [{text:r[0], options:{bold:i === rows.length - 1}}, ...[r[1], r[2], r[3]].map(v => ({text:fmtN(v), options:{align:"right"}})),
+      {text:CV.groups ? Math.round(r[1] / CV.groups * 100) + "%" : "—", options:{align:"right", color:i === rows.length - 1 ? "8A3707" : INK, bold:i === rows.length - 1}}])), Object.assign({x:0.5, y:1.45, w:12.3, colW:[5.5, 1.7, 1.7, 1.7, 1.7], fontSize:10}, TB));
+  }
+
   // 9b. Changes, DLP, retention, custom info types
   const CH = computeChanges();
   if(CH){
@@ -2131,6 +2513,17 @@ async function buildWord(opts = {}){
     [t("dProt"), ["enc", "mark", "site", "none"].map(v => `${t("p_" + v)}${" : "}${LB.filter(L => L.prot === v).length}`).join("\n")],
     [t("dTarget"), ["all", "au", "some", "none"].map(v => `${t("tg_" + v)}${" : "}${act.filter(P => P.aud.kind === v).length}`).join("\n")]]));
 
+  // Maturity
+  const MX = M.maturity;
+  if(MX && MX.score != null){
+    ch.push(H1(t("wMat")));
+    ch.push(P_([new TextRun({text:`${MX.score}/100 · ${t("lvl" + MX.level)}`, bold:true, size:32, color:lvlHex(MX.level)}), new TextRun({text:"   " + t("maCount", MX.passed, MX.applicable), color:MUTE})]));
+    ch.push(table([t("cArea"), t("maGlobal")], MX.cats.filter(c => c.score != null).map(c => [cell(t("ca_" + c.k), {bold:true, w:60}), cell(c.score + "%", {w:40})]), [60, 40]));
+    ch.push(P_(""));
+    ch.push(table([t("cArea"), t("cControl"), t("cWeight"), t("cResult")], MX.controls.filter(c => c.ok !== null || DET).map(c => [cell(t("ca_" + c.cat), {w:16}), cell(t("c_" + c.id), {w:56}), cell("●".repeat(c.w), {w:10}),
+      cell(c.ok === null ? t("na") : c.ok ? t("pass") : t("fail"), {bold:true, color:c.ok === null ? MUTE : c.ok ? "107C10" : "C50F1F", w:18})]), [16, 56, 10, 18]));
+  }
+
   // 2. Labels (taxonomy)
   ch.push(H1(t("wLabels")));
   ch.push(P_(t("taxSub").replace(/ Click.*| Cliquez.*/, ""), {color:MUTE}));
@@ -2210,6 +2603,27 @@ async function buildWord(opts = {}){
   ch.push(H(t("atCli"), HeadingLevel.HEADING_2));
   if(M.autoCli.length) ch.push(table([t("cLabel"), t("cMode"), t("cSit")], M.autoCli.map(L => [cell(L.path, {bold:true, w:30}), cell(t(L.autoCli.mode === "reco" ? "m_reco" : "m_auto"), {w:20}), cell(L.autoCli.sits.join("\n"), {w:50})]), [30, 20, 50]));
   else ch.push(P_(t("acNone"), {color:MUTE}));
+
+  // Prerequisites, adoption, coverage
+  if(M.hasPrereqData){
+    ch.push(H1(t("wPre"))); ch.push(P_(t("prIntro"), {color:MUTE}));
+    const PC = {ok:"107C10", ko:"C50F1F", warn:"8A3707", unk:MUTE};
+    ch.push(table([t("cResult"), t("cControl"), t("wValue")], M.prereqs.map(q => [cell(t("pr_" + q.st), {bold:true, color:PC[q.st], w:14}),
+      cell([P_(t("q_" + q.k), {bold:true, after:20}), P_(t("q_" + q.k + "W"), {color:MUTE, after:20}), ...(q.st === "ok" ? [] : [P_(t("q_" + q.k + "H"), {after:0})])], {w:62}), cell(q.val || "—", {w:24})]), [14, 62, 24]));
+  }
+  if(M.activity){
+    const AD = M.activity;
+    ch.push(H1(t("wAdopt"))); ch.push(P_(t("adSub", AD.days, fmtDate(AD.from), fmtDate(AD.to), fmtN(AD.total), AD.truncated ? t("adTrunc") : ""), {color:MUTE}));
+    ch.push(table([t("cLabel"), t("cApplied"), t("cChangedTo"), t("cChangedFrom"), t("cRemoved"), t("cDowngraded")], AD.rows.map(({L, u}) => [cell([new Paragraph({children:lblRun(L).concat(L.parent ? [] : [])})], {w:40}),
+      ...[u.applied, u.changedTo, u.changedFrom, u.removed, u.down].map(v => cell(fmtN(v), {w:12}))]), [40, 12, 12, 12, 12, 12]));
+    if(AD.justifications.length && DET){ ch.push(H(t("adJust"), HeadingLevel.HEADING_2)); AD.justifications.slice(0, 15).forEach(j => ch.push(new Paragraph({bullet:{level:0}, spacing:{after:40}, children:[new TextRun({text:`${fmtN(j.count)} × `, bold:true}), new TextRun(`« ${j.text} »`)]}))); }
+  }
+  if(M.coverage){
+    const CV = M.coverage;
+    ch.push(H1(t("wCov"))); ch.push(P_(t("cvSub", fmtDate(CV.at || M.raw.exportedAt), fmtN(CV.groups), fmtN(CV.teams)), {color:MUTE}));
+    ch.push(table([t("cLabel"), t("cGroups"), t("cTeams"), t("cPublic"), t("cShare")], [...CV.by.map(b => [b.L ? b.L.path : b.name, b.groups, b.teams, b.pub]), [t("noLabel"), CV.unlabeled, CV.unlabeledTeams, CV.unlabeledPublic]].map(r =>
+      [cell(r[0], {bold:r[0] === t("noLabel"), w:44}), cell(fmtN(r[1]), {w:14}), cell(fmtN(r[2]), {w:14}), cell(fmtN(r[3]), {w:14}), cell(CV.groups ? Math.round(r[1] / CV.groups * 100) + "%" : "—", {w:14})]), [44, 14, 14, 14, 14]));
+  }
 
   // Changes, DLP, retention, info types
   if(CH) changesSection();
@@ -2388,7 +2802,19 @@ function demoData(){
     {upn:"nora.petit@contoso.com", name:"Nora Petit (HR, Belgium)", id:id(), aus:[AU.be.id], groups:["hr-team@contoso.com", "old-hr-dl@contoso.com"]},
     {upn:"svc-scanner@contoso.com", name:"svc-scanner", id:principalsSvcId, aus:[], groups:[]}
   ];
-  return {tool:"purview-doc", kind:"sensitivity-labels", version:VERSION, exportedAt:new Date().toISOString(), dlp, retention, retentionLabels, sits, demoDirectory, org:{name:"Contoso", id:id(), domain:"contoso.onmicrosoft.com", users:12480}, graph:true,
+  const ac = (lbl, applied, changedTo, changedFrom, removed, down, wl) => ({label:lbl.id, applied, changedTo, changedFrom, removed, downgradedFrom:down, upgradedTo:0, workloads:Object.fromEntries(wl.map(w => [w, 1]))});
+  const activity = {days:7, from:new Date(Date.now() - 7 * 864e5).toISOString(), to:new Date().toISOString(), total:21960, truncated:false,
+    byLabel:[ac(genAll, 9850, 1210, 2140, 40, 12, ["Word", "Excel", "Outlook", "PowerPoint"]), ac(pub, 2210, 310, 120, 15, 0, ["Outlook", "Word"]), ac(confAll, 3420, 980, 640, 22, 210, ["Outlook", "Word", "Excel", "SharePoint"]),
+      ac(confPart, 640, 120, 60, 3, 40, ["Outlook", "Word"]), ac(confRec, 410, 15, 55, 4, 31, ["Outlook"]), ac(hcAll, 220, 60, 190, 8, 96, ["Word", "Excel"]), ac(hcExec, 75, 12, 4, 0, 0, ["Word", "PowerPoint"]),
+      ac(personal, 310, 22, 15, 5, 3, ["Outlook"]), ac(teamPriv, 120, 0, 0, 0, 0, ["Teams"])],
+    justifications:[{from:hcAll.id, to:confAll.id, text:"Previous label was incorrect", count:58}, {from:confAll.id, to:genAll.id, text:"Shared with a partner, no longer confidential", count:41},
+      {from:hcAll.id, to:"", text:"Need to send it to the auditor", count:17}, {from:confRec.id, to:confAll.id, text:"Recipients could not open the file", count:12}], fields:["Activity", "SensitivityLabel", "OldSensitivityLabel", "Workload", "JustificationText"]};
+  const coverage = {groups:4380, teams:3120, unlabeled:1270, unlabeledTeams:860, unlabeledPublic:142, at:new Date().toISOString(),
+    byLabel:[{labelId:teamPriv.id, name:teamPriv.displayName, groups:2560, teams:1910, public:0}, {labelId:teamPub.id, name:teamPub.displayName, groups:550, teams:350, public:550}]};
+  const policyConfig = {EnableLabelCoauth:"True", EnableSpoAipMigration:"False", PurviewLabelConsentCatalog:""};
+  const tenantSettings = {enableMIPLabels:"True"};
+  const aip = {functionalState:"Enabled", superUserFeature:"Enabled", superUsers:["it-admin@contoso.com", "svc-ediscovery@contoso.com"], superUserGroup:""};
+  return {tool:"purview-doc", kind:"sensitivity-labels", version:VERSION, exportedAt:new Date().toISOString(), dlp, retention, retentionLabels, sits, demoDirectory, activity, coverage, policyConfig, tenantSettings, aip, org:{name:"Contoso", id:id(), domain:"contoso.onmicrosoft.com", users:12480}, graph:true,
     labels:L.map(x => { const o = Object.assign({}, x); delete o.color; return o; }), policies, autoPolicies, adminUnits:Object.values(AU), principals, warnings:[], demo:true};
 }
 

@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com; worker-src blob:; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Purview Doc</title>
 <meta name="description" content="Document your Microsoft Purview sensitivity labels: how each label is configured, who it is published to (all users, administrative units, groups), and export to PowerPoint or Word. 100% client-side.">
 <style>
@@ -186,6 +188,8 @@ ul.todo li.bad i{color:var(--fail)} ul.todo li.warn i{color:var(--inv)} ul.todo 
 
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:none;place-items:center;padding:16px}
 .modal.on{display:grid}
+.pwbox input{width:100%;height:36px;border:1px solid var(--stroke-2);border-radius:4px;background:var(--surface);padding:0 10px}
+.pwerr{color:var(--fail);font-size:13px;min-height:18px;margin:0}
 .modal .box{background:var(--surface);border-radius:8px;padding:20px;width:min(760px,100%);display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 32px rgba(0,0,0,.3)}
 .modal textarea{min-height:320px;font-family:var(--mono);font-size:12px;border:1px solid var(--stroke-2);border-radius:4px;background:var(--surface-2);padding:10px;resize:vertical}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--surface);padding:8px 16px;border-radius:6px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
@@ -356,10 +360,12 @@ footer.f{color:var(--text-3);font-size:12px;margin-top:8px}
       </label>
       <input type="file" id="file" accept=".json,application/json" hidden>
       <label class="small muted" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="keepChk"><span data-i18n="keep"></span></label>
+      <p class="small muted" id="stState" style="margin:6px 0 0"></p>
       <div class="actions-row" style="margin-top:12px">
         <label class="btn primary" for="file" data-i18n="pick"></label>
         <button class="btn" type="button" id="lastBtn" data-i18n="last" hidden></button>
         <button class="btn" type="button" id="demoBtn" data-i18n="demo"></button>
+        <button class="btn" type="button" id="stPurge" data-i18n="stPurge"></button>
       </div>
     </div>
     <div class="card">
@@ -538,6 +544,13 @@ footer.f{color:var(--text-3);font-size:12px;margin-top:8px}
   <div class="body" id="flyBody"></div>
 </aside>
 
+<div class="modal" id="pmodal" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <form class="box pwbox" id="pForm" autocomplete="off" style="width:min(520px,100%)"><h2 id="pTitle"></h2><p class="muted small" id="pNote" style="margin:0"></p>
+  <label class="small" for="pIn1" id="pL1"></label><input type="password" id="pIn1">
+  <label class="small" for="pIn2" id="pL2"></label><input type="password" id="pIn2">
+  <p class="pwerr" id="pErr" role="alert"></p>
+  <div class="actions-row" style="justify-content:flex-end"><button class="btn" id="pCancel" type="button"></button><button class="btn primary" id="pOk" type="submit"></button></div></form>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -549,7 +562,7 @@ footer.f{color:var(--text-3);font-size:12px;margin-top:8px}
       Get-AutoSensitivityLabelPolicy; Microsoft Graph for names and counts).
    Output: visual report, PowerPoint (PptxGenJS) and Word (docx) exports.
    ============================================================ */
-const VERSION = "1.0";
+const VERSION = "1.1";
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -558,6 +571,79 @@ const LS = {
   set(k, v){ try{ localStorage.setItem("pvd." + k, JSON.stringify(v)); return true; }catch{ return false; } },
   del(k){ try{ localStorage.removeItem("pvd." + k); }catch{} }
 };
+/* ---------------- secure store (shared by BrahAgou tools) ----------------
+   Results never sit in clear text in persistent browser storage.
+   - Default: kept for this tab only (sessionStorage), gone when the tab closes.
+   - Opt-in "remember on this device": AES-GCM 256 encrypted in localStorage,
+     key derived from a passphrase with PBKDF2-SHA-256 (310,000 iterations),
+     expires after `days` days. The passphrase is never stored.
+   - purge() removes every key of this tool from both storages.
+   ------------------------------------------------------------------------ */
+function makeSecureStore(prefix, days){
+  const VKEY = prefix + "vault", SKEY = prefix + "session", ITER = 310000, MAXAGE = (days || 30) * 864e5;
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const b64 = u8 => { let s = ""; for(let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const ls = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k, v){ try{ localStorage.setItem(k, v); return true; }catch(e){ return false; } }, del(k){ try{ localStorage.removeItem(k); }catch(e){} } };
+  const ss = { get(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }, set(k, v){ try{ sessionStorage.setItem(k, v); return true; }catch(e){ return false; } }, del(k){ try{ sessionStorage.removeItem(k); }catch(e){} } };
+  let key = null;
+  async function derive(pass, salt){
+    const base = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({name:"PBKDF2", hash:"SHA-256", salt, iterations:ITER}, base, {name:"AES-GCM", length:256}, false, ["encrypt", "decrypt"]);
+  }
+  async function seal(obj, k, salt){
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv}, k, enc.encode(JSON.stringify(obj))));
+    return {v:1, alg:"AES-GCM-256/PBKDF2-SHA256", iter:ITER, salt:b64(salt), iv:b64(iv), ct:b64(ct), exp:Date.now() + MAXAGE};
+  }
+  async function open(env, pass){
+    const k = await derive(pass, unb64(env.salt));
+    const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(env.iv)}, k, unb64(env.ct)); // throws on a wrong passphrase
+    return {k, data:JSON.parse(dec.decode(pt))};
+  }
+  function vault(){ try{ const v = JSON.parse(ls.get(VKEY)); if(v && v.exp && v.exp < Date.now()){ ls.del(VKEY); return null; } return v; }catch(e){ return null; } }
+  let salt = null;
+  const api = {
+    /* "session" | "locked" (encrypted data waiting for the passphrase) | "remember" (unlocked, saving encrypted) */
+    get mode(){ return key ? "remember" : (vault() ? "locked" : "session"); },
+    get expires(){ const v = vault(); return v ? v.exp : null; },
+    loadSession(){ try{ return JSON.parse(ss.get(SKEY)); }catch(e){ return null; } },
+    async save(obj){
+      ss.set(SKEY, JSON.stringify(obj));
+      if(key){ const env = await seal(obj, key, salt); if(!ls.set(VKEY, JSON.stringify(env))) throw new Error("storage full"); }
+    },
+    async remember(pass, obj){
+      if(!pass || pass.length < 12) throw new Error("passphrase too short");
+      salt = crypto.getRandomValues(new Uint8Array(16)); key = await derive(pass, salt);
+      await api.save(obj);
+    },
+    async unlock(pass){
+      const v = vault(); if(!v) return null;
+      const r = await open(v, pass); key = r.k; salt = unb64(v.salt);
+      ss.set(SKEY, JSON.stringify(r.data)); return r.data;
+    },
+    forget(){ key = null; salt = null; ls.del(VKEY); },
+    lock(){ key = null; salt = null; },
+    purge(keep){
+      key = null; salt = null;
+      for(const st of [localStorage, sessionStorage]){ try{ Object.keys(st).filter(k => k.startsWith(prefix) && !(keep || []).includes(k)).forEach(k => st.removeItem(k)); }catch(e){} }
+    },
+    /* encrypted envelope helpers for files (exports and protected reports) */
+    async sealFile(obj, pass){ const s = crypto.getRandomValues(new Uint8Array(16)); const env = await seal(obj, await derive(pass, s), s); delete env.exp; env.protected = true; return env; },
+    async openFile(env, pass){ return (await open(env, pass)).data; },
+    isEnvelope: o => !!(o && o.v === 1 && o.ct && o.iv && o.salt)
+  };
+  return api;
+}
+
+/* The loaded export: this tab by default, encrypted on this device on request. Tokens: memory only. */
+const TOK = {v:null};
+const VAULT = makeSecureStore("pvd.sec.", 30);
+let MIGRATED = false;
+(function migrate(){ try{ const old = localStorage.getItem("pvd.last"); if(old){ try{ sessionStorage.setItem("pvd.sec.session", JSON.stringify({last:JSON.parse(old)})); }catch{} MIGRATED = true; }
+  localStorage.removeItem("pvd.last"); localStorage.removeItem("pvd.keep"); sessionStorage.removeItem("pvd.tok"); }catch{} })();
+const sessionLast = () => (VAULT.loadSession() || {}).last || null;
+function keepLast(j){ VAULT.save({last:j}).catch(() => toast(t("tooBig"))); }
 const GUIDRE = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const SCRIPT_NAME = "Export-PurviewLabels.ps1";
 const SCRIPT_URL = "https://raw.githubusercontent.com/BrahAgou/purview-doc/main/docs/" + SCRIPT_NAME;
@@ -634,7 +720,8 @@ en:{
   f_userDefN:"{0} labels let users assign permissions: check that they know how to use them: {1}.",
   sh_disabled:"Only people in your organization", sh_existingexternaluseraccess:"Existing guests", sh_externaluseraccessonly:"New and existing guests", sh_externaluserandguestsharing:"Anyone (links without sign-in)",
   tm_allowprivateteamstobediscoverableusingsearch:"Private teams discoverable in search", tm_ischannelsharedwithexternaltenants:"Shared channels with other organizations", tm_ischannelsharedwithsamelabelonly:"Shared channels only with teams with the same label", tm_ischannelsharedwithprivateteamsonly:"Shared channels only with private teams",
-  keep:"Keep this export in this browser to reopen it later",
+  keep:"Remember this export on this device, encrypted with a passphrase",
+  stPurge:"Erase data from this browser", stSession:"The export stays in this tab only and is erased when it closes. Sign-in tokens are kept in memory only.", stRemem:"Remembered on this device, encrypted (AES-256), until {0}. The passphrase is never stored.", stLocked:"An encrypted export from an earlier session is saved on this device: reopen it with its passphrase, or erase it.", pRemTitle:"Remember on this device", pRemNote:"Choose a passphrase of at least 12 characters. It is needed to reopen the export and is never stored. Saved data expires after 30 days.", pPass:"Passphrase", pConfirm:"Confirm passphrase", pOk:"OK", pCancel:"Cancel", pShort:"At least 12 characters.", pMismatch:"The two passphrases differ.", pWrong:"Wrong passphrase.", pUnlockTitle:"Reopen the saved export", pUnlockNote:"Enter the passphrase chosen when the export was remembered.", stPurged:"Data erased from this browser", stSaved:"Remembered, encrypted, on this device", stForgot:"Saved export erased; it now stays in this tab only", stMigrated:"An unencrypted export saved by an earlier version was moved out of persistent storage.",
   f_noEncTop:"No label applies encryption: content labeled as most sensitive is not protected outside Microsoft 365.",
   enc_admin:"Encryption (admin-defined)", enc_user:"Encryption (user-defined)", enc_remove:"Removes encryption", hdr:"Header", ftr:"Footer", wm:"Watermark", sites:"Groups & sites", autoCli:"Auto-label (apps)", grpTag:"Label group", disabled:"Disabled", notPub:"Not published", parent:"Parent",
   role_coowner:"Co-Owner", role_coauthor:"Co-Author", role_reviewer:"Reviewer", role_viewer:"Viewer", role_custom:"Custom",
@@ -733,7 +820,8 @@ fr:{
   f_userDefN:"{0} labels laissent les utilisateurs définir les permissions, vérifiez qu'ils savent s'en servir : {1}.",
   sh_disabled:"Uniquement les personnes de l'organisation", sh_existingexternaluseraccess:"Invités existants", sh_externaluseraccessonly:"Invités nouveaux et existants", sh_externaluserandguestsharing:"Tout le monde (liens sans connexion)",
   tm_allowprivateteamstobediscoverableusingsearch:"Équipes privées visibles dans la recherche", tm_ischannelsharedwithexternaltenants:"Canaux partagés avec d'autres organisations", tm_ischannelsharedwithsamelabelonly:"Canaux partagés seulement avec des équipes au même label", tm_ischannelsharedwithprivateteamsonly:"Canaux partagés seulement avec des équipes privées",
-  keep:"Garder cet export dans ce navigateur pour le rouvrir plus tard",
+  keep:"Mémoriser cet export sur ce poste, chiffré par une phrase secrète",
+  stPurge:"Effacer les données de ce navigateur", stSession:"L'export reste dans cet onglet et est effacé à sa fermeture. Les jetons de connexion restent en mémoire uniquement.", stRemem:"Mémorisé sur ce poste, chiffré (AES-256), jusqu'au {0}. La phrase secrète n'est jamais enregistrée.", stLocked:"Un export chiffré d'une session précédente est sur ce poste : rouvrez-le avec sa phrase secrète, ou effacez-le.", pRemTitle:"Mémoriser sur ce poste", pRemNote:"Choisissez une phrase secrète d'au moins 12 caractères. Elle sera demandée pour rouvrir l'export et n'est jamais enregistrée. Les données expirent au bout de 30 jours.", pPass:"Phrase secrète", pConfirm:"Confirmer la phrase secrète", pOk:"OK", pCancel:"Annuler", pShort:"Au moins 12 caractères.", pMismatch:"Les deux phrases secrètes diffèrent.", pWrong:"Phrase secrète incorrecte.", pUnlockTitle:"Rouvrir l'export sauvegardé", pUnlockNote:"Saisissez la phrase secrète choisie lors de la mémorisation.", stPurged:"Données effacées de ce navigateur", stSaved:"Mémorisé sur ce poste, chiffré", stForgot:"Export sauvegardé effacé ; il reste désormais dans cet onglet uniquement", stMigrated:"Un export non chiffré enregistré par une version précédente a été retiré du stockage persistant.",
   f_noEncTop:"Aucun label ne chiffre : un contenu classé au niveau le plus sensible n'est pas protégé hors de Microsoft 365.",
   enc_admin:"Chiffrement (défini par l'admin)", enc_user:"Chiffrement (défini par l'utilisateur)", enc_remove:"Retire le chiffrement", hdr:"En-tête", ftr:"Pied de page", wm:"Filigrane", sites:"Groupes & sites", autoCli:"Étiquetage auto (apps)", grpTag:"Groupe de labels", disabled:"Désactivé", notPub:"Non publié", parent:"Parent",
   role_coowner:"Copropriétaire", role_coauthor:"Coauteur", role_reviewer:"Réviseur", role_viewer:"Lecteur", role_custom:"Personnalisé",
@@ -1063,7 +1151,7 @@ function downloadBlob(name, blob){ const a = document.createElement("a"); a.href
 const download = (name, text, type = "text/plain") => downloadBlob(name, new Blob([text], {type}));
 const stamp = () => new Date().toISOString().slice(0, 10);
 async function downloadScript(){
-  for(const u of [SCRIPT_NAME, SCRIPT_URL]){
+  for(const u of [SCRIPT_NAME]){
     try{ const r = await fetch(u, {cache:"no-store"}); if(r.ok){ const txt = await r.text(); if(/Export-PurviewLabels|Connect-IPPSSession/.test(txt)){ download(SCRIPT_NAME, txt); return; } } }catch{}
   }
   window.open(SCRIPT_URL, "_blank", "noopener");
@@ -1381,7 +1469,7 @@ function isExport(j){ return j && typeof j === "object" && Array.isArray(j.label
 function load(j, opts = {}){
   if(!isExport(j)){ toast(t("badFile")); return false; }
   S.raw = j; S.M = normalize(j); closeFly();
-  if(!opts.demo && !opts.restore){ if(LS.get("keep", false)){ if(!LS.set("last", j)) toast(t("tooBig")); else toast(t("loadedOk")); } else { LS.del("last"); toast(t("loadedOk")); } }
+  if(!opts.demo && !opts.restore){ keepLast(j); toast(t("loadedOk")); }
   renderAll(); go("overview");
   return true;
 }
@@ -1394,8 +1482,27 @@ const drop = $("#drop");
 ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => loadFile(e.dataTransfer.files[0]));
-$("#keepChk").onchange = e => { LS.set("keep", e.target.checked); if(!e.target.checked) LS.del("last"); else if(S.raw && !S.raw.demo) LS.set("last", S.raw); renderAll(); };
-$("#lastBtn").onclick = () => { const j = LS.get("last", null); if(j) load(j, {restore:true}); };
+$("#keepChk").onchange = async e => {
+  if(!e.target.checked){ VAULT.forget(); toast(t("stForgot")); renderAll(); return; }
+  const data = {last:(S.raw && !S.raw.demo) ? S.raw : sessionLast()};
+  const p = await askPass(t("pRemTitle"), t("pRemNote"), true, async p => { await VAULT.remember(p, data); });
+  if(p) toast(t("stSaved")); renderAll(); };
+$("#lastBtn").onclick = async () => { let j = sessionLast();
+  if(!j && VAULT.mode === "locked"){ let d = null; await askPass(t("pUnlockTitle"), t("pUnlockNote"), false, async p => { d = await VAULT.unlock(p); }); j = d && d.last; }
+  if(j) load(j, {restore:true}); };
+$("#stPurge").onclick = () => { VAULT.purge(); try{ Object.keys(localStorage).filter(k => k.startsWith("pvd.") && !["pvd.lang", "pvd.theme"].includes(k)).forEach(k => localStorage.removeItem(k)); }catch{} TOK.v = null; renderAll(); toast(t("stPurged")); };
+function askPass(title, note, confirm, check){ return new Promise(res => { const m = $("#pmodal");
+  $("#pTitle").textContent = title; $("#pNote").textContent = note; $("#pL1").textContent = t("pPass"); $("#pL2").textContent = t("pConfirm");
+  $("#pIn1").value = ""; $("#pIn2").value = ""; $("#pErr").textContent = ""; $("#pL2").hidden = $("#pIn2").hidden = !confirm;
+  $("#pIn1").autocomplete = confirm ? "new-password" : "current-password"; $("#pOk").textContent = t("pOk"); $("#pCancel").textContent = t("pCancel");
+  m.classList.add("on"); setTimeout(() => $("#pIn1").focus(), 30);
+  const done = v => { m.classList.remove("on"); $("#pForm").onsubmit = null; $("#pCancel").onclick = null; $("#pIn1").value = ""; $("#pIn2").value = ""; res(v); };
+  $("#pCancel").onclick = () => done(null);
+  $("#pForm").onsubmit = async e => { e.preventDefault(); const p1 = $("#pIn1").value;
+    if(confirm && p1.length < 12){ $("#pErr").textContent = t("pShort"); return; }
+    if(confirm && p1 !== $("#pIn2").value){ $("#pErr").textContent = t("pMismatch"); return; }
+    $("#pOk").disabled = true; try{ if(check) await check(p1); done(p1); }catch{ $("#pErr").textContent = t("pWrong"); }finally{ $("#pOk").disabled = false; } };
+}); }
 $("#demoBtn").onclick = () => { setBase(demoBaseline()); load(demoData(), {demo:true}); };
 $("#outBtn").onclick = () => { S.raw = null; S.M = null; setBase(null); closeFly(); renderAll(); go("connect"); };
 
@@ -1404,7 +1511,8 @@ function renderAll(){
   const M = S.M;
   $$("nav.side a.needdata").forEach(a => a.classList.toggle("off", !M));
   $("#outBtn").hidden = !M; $("#outBtn").textContent = M?.raw.demo ? t("demoExit") : t("unload");
-  $("#lastBtn").hidden = !LS.get("last", null); $("#keepChk").checked = !!LS.get("keep", false);
+  const md = VAULT.mode; $("#lastBtn").hidden = !(sessionLast() || md === "locked"); $("#keepChk").checked = md === "remember";
+  $("#stState").textContent = md === "remember" ? t("stRemem", new Date(VAULT.expires).toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB")) : md === "locked" ? t("stLocked") : t("stSession");
   $("#tenantLbl").textContent = M ? [M.org.name, M.org.domain].filter(Boolean).join(" · ") + (M.raw.demo ? " (demo)" : "") : "";
   if(M){
     renderOverview(); syncFilterUI(); renderLabels(); renderPolicies(); renderMatrix(); renderAuto(); renderFindings();
@@ -1420,13 +1528,13 @@ function renderAll(){
 }
 
 /* ---------------- libraries (loaded on demand) ---------------- */
-// Pinned versions with Subresource Integrity: the browser refuses a file whose content differs from the published package.
+// Shipped in docs/vendor (checked against the npm registry) with Subresource Integrity: no script comes from a CDN.
 function loadScript(urls, test, integrity){ return new Promise((res, rej) => { if(test()) return res();
-  const next = i => { if(i >= urls.length) return rej(new Error("lib")); const s = document.createElement("script"); s.src = urls[i]; s.integrity = integrity; s.crossOrigin = "anonymous"; s.onload = () => test() ? res() : next(i + 1); s.onerror = () => next(i + 1); document.head.appendChild(s); };
+  const next = i => { if(i >= urls.length) return rej(new Error("lib")); const s = document.createElement("script"); s.src = urls[i]; if(location.protocol !== "file:"){ s.integrity = integrity; s.crossOrigin = "anonymous"; } s.onload = () => test() ? res() : next(i + 1); s.onerror = () => next(i + 1); document.head.appendChild(s); };
   next(0); }); }
-const loadPptx = () => loadScript(["https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js", "https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"], () => !!window.PptxGenJS,
+const loadPptx = () => loadScript(["vendor/pptxgen.bundle.js"], () => !!window.PptxGenJS,
   "sha384-Cck14aA9cifjYolcnjebXRfWGkz5ltHMBiG4px/j8GS+xQcb7OhNQWZYyWjQ+UwQ");
-const loadDocx = () => loadScript(["https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js", "https://unpkg.com/docx@9.5.1/dist/index.iife.js"], () => !!window.docx?.Document,
+const loadDocx = () => loadScript(["vendor/docx.iife.js"], () => !!window.docx?.Document,
   "sha384-HWC8sFPgg/WYrr43jIR6e0YIKgPkS3VLdteGgh9MFlUet3xdAVEM8YS69xP4Puse");
 const fileBase = () => "PurviewDoc-" + (S.M.org.name || S.M.org.domain || "tenant").replace(/[^a-z0-9]+/gi, "-") + "-" + stamp();
 async function runExport(loader, builder){
@@ -1684,19 +1792,19 @@ async function signIn(){
     const r = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(c.tenant)}/oauth2/v2.0/token`, {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body});
     const j = await r.json(); if(!r.ok) throw new Error(j.error_description || j.error || r.status);
     const id = jwtPayload(j.id_token || "");
-    SS.set("tok", {at:j.access_token, rt:j.refresh_token || null, exp:Date.now() + (j.expires_in - 60) * 1000, tenant:c.tenant, clientId:c.clientId, user:id.preferred_username || id.name || ""});
+    TOK.v = ({at:j.access_token, rt:j.refresh_token || null, exp:Date.now() + (j.expires_in - 60) * 1000, tenant:c.tenant, clientId:c.clientId, user:id.preferred_username || id.name || ""});
   }catch(e){ $("#connStatus").textContent = e.message; }
   renderWhoConn();
 }
 async function token(){
-  const tk = SS.get("tok"); if(!tk) return null;
+  const tk = TOK.v; if(!tk) return null;
   if(Date.now() < tk.exp) return tk.at;
   if(tk.rt){
     const body = new URLSearchParams({client_id:tk.clientId, grant_type:"refresh_token", refresh_token:tk.rt, scope:AUTH_SCOPES});
     const r = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(tk.tenant)}/oauth2/v2.0/token`, {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body});
-    if(r.ok){ const j = await r.json(); Object.assign(tk, {at:j.access_token, rt:j.refresh_token || tk.rt, exp:Date.now() + (j.expires_in - 60) * 1000}); SS.set("tok", tk); return tk.at; }
+    if(r.ok){ const j = await r.json(); Object.assign(tk, {at:j.access_token, rt:j.refresh_token || tk.rt, exp:Date.now() + (j.expires_in - 60) * 1000}); (TOK.v = tk); return tk.at; }
   }
-  SS.del("tok"); return null;
+  (TOK.v = null); return null;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function g(url, extra = {}){
@@ -1714,7 +1822,7 @@ async function g(url, extra = {}){
 async function gAll(url){ let out = []; while(url){ const j = await g(url); out = out.concat(j.value || []); url = j["@odata.nextLink"]; } return out; }
 async function gCount(url){ try{ const r = await g(url, {ConsistencyLevel:"eventual", raw:true}); return r.ok ? parseInt(await r.text(), 10) : null; }catch{ return null; } }
 function renderWhoConn(){
-  const c = cfg(), tk = SS.get("tok"), demo = !!S.raw?.demo;
+  const c = cfg(), tk = TOK.v, demo = !!S.raw?.demo;
   $("#fTenant").value = c.tenant || (S.M?.org.domain || ""); $("#fClient").value = c.clientId || ""; $("#redirUri").textContent = REDIRECT;
   $("#signInBtn").hidden = !!tk; $("#signOutBtn").hidden = !tk;
   $("#enrichBtn").hidden = !tk || !S.M || demo;
@@ -1724,7 +1832,7 @@ function renderWhoConn(){
   $("#whGo").disabled = !S.M || (!tk && !demo);
 }
 $("#signInBtn").onclick = signIn;
-$("#signOutBtn").onclick = () => { SS.del("tok"); renderWhoConn(); };
+$("#signOutBtn").onclick = () => { (TOK.v = null); renderWhoConn(); };
 $("#copyRedir").onclick = () => copy(REDIRECT);
 
 /* names of administrative units and groups, resolved in the browser (when the export was made without Graph) */
@@ -1753,7 +1861,7 @@ $("#enrichBtn").onclick = async () => {
     R.adminUnits = aus; R.principals = principals; R.graph = true;
     R.warnings = (R.warnings || []).filter(w => !/Microsoft Graph|Graph\.Authentication|EnrichFile/.test(w));
     if(!R.org?.users) (R.org = R.org || {}).users = await gCount("/v1.0/users/$count");
-    S.M = normalize(R); if(LS.get("keep", false)) LS.set("last", R);
+    S.M = normalize(R); keepLast(R);
     renderAll(); toast(t("enrichDone", aus.length, principals.length));
     $("#connStatus").textContent = t("enrichDone", aus.length, principals.length);
   }catch(e){ st.textContent = e.message; }
@@ -2149,7 +2257,7 @@ function renderAdoption(){
 }
 function renderCoverage(){
   const C = S.M.coverage;
-  $("#covRun").hidden = !SS.get("tok") || !!S.raw.demo;
+  $("#covRun").hidden = !TOK.v || !!S.raw.demo;
   if(!C){ $("#cvKpis").innerHTML = ""; $("#cvTbl").innerHTML = ""; $("#cvSub").textContent = t("noData"); return; }
   const lab = C.groups - C.unlabeled;
   kpiCards("#cvKpis", [{l:"kGroups", v:fmtN(C.groups), f:t("kGroupsF") + SEP() + fmtN(C.teams), c:"var(--brand)"}, {l:"kLabeled", v:C.groups ? Math.round(lab / C.groups * 100) + "%" : "—", f:t("kLabeledF"), c:"var(--pass)"},
@@ -2174,7 +2282,7 @@ $("#covRun").onclick = async () => {
     cov.byLabel = Object.values(cov.byLabel); cov.at = new Date().toISOString();
     S.raw.coverage = cov;
     try{ const gs = (await g("/v1.0/groupSettings")).value?.find(x => x.displayName === "Group.Unified"); S.raw.tenantSettings = Object.assign(S.raw.tenantSettings || {}, {enableMIPLabels:gs ? String(gs.values.find(v => v.name === "EnableMIPLabels")?.value ?? "notConfigured") : "notConfigured"}); }catch{}
-    S.M = normalize(S.raw); if(LS.get("keep", false)) LS.set("last", S.raw); renderAll();
+    S.M = normalize(S.raw); keepLast(S.raw); renderAll();
   }catch(e){ $("#cvSub").textContent = e.message; }
   b.disabled = false;
 };
@@ -2846,6 +2954,8 @@ function demoBaseline(){
   go([...DATA_VIEWS, "connect", "about"].includes(h) ? h : "connect");
 })();
 
+
+if(MIGRATED) setTimeout(() => toast(t("stMigrated")), 500);
 </script>
 </body>
 </html>

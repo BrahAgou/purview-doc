@@ -71,7 +71,7 @@ What it reads: `Get-Label`, `Get-LabelPolicy` (including `PolicyRBACScopes`, the
 
 Roles: **Compliance Administrator**, **Compliance Data Administrator** or **Global Reader** for Purview, plus a directory read role for Graph (Global Reader covers both).
 
-Then open the page and load the JSON file. It is not stored by default: tick *Keep this export in this browser* to reopen it later (localStorage, this browser only). The export holds names of users, groups and administrative units: treat it as internal data.
+Then open the page and load the JSON file. By default it stays in this tab only and is erased when the tab closes. Tick *Remember this export on this device* to reopen it later: it is then encrypted with a passphrase you choose (AES-256-GCM, PBKDF2-SHA256 310,000 iterations) and expires after 30 days. The export holds names of users, groups and administrative units: treat it as internal data.
 
 ## Sign-in from the page (Who sees what, names resolution)
 
@@ -93,6 +93,18 @@ Optional. Needed for the *Who sees what* simulator, and to resolve administrativ
 | Who sees what | Exceptions first (user or one of their groups), then administrative units, then `All`, users named, groups (transitive membership). Settings from the matching policy with the highest order number |
 | Changes | Objects matched by id (name for auto-labeling); lists compared item by item |
 
+## Security and data handling
+
+| Data | Where it lives | Protection |
+| --- | --- | --- |
+| Loaded export (labels, policies, users, groups, administrative units) | This tab (`sessionStorage`), erased when the tab closes | Opt-in encrypted storage on the device (AES-256-GCM, passphrase never stored, 30-day expiry) |
+| Access and refresh tokens (Who sees what, name resolution) | Page memory only | Never written to browser storage; gone on reload |
+| Tenant ID, client ID, language, theme, export mode | `localStorage` | Not secret; removed by **Erase data from this browser** |
+
+- A Content Security Policy limits connections to this site, `login.microsoftonline.com` and `graph.microsoft.com`, and scripts to the page itself.
+- An export kept in clear text by version 1.0 is moved out of `localStorage` on the first load.
+- PowerPoint and Word files you generate contain the same data: share them as internal documents.
+
 ## Run locally
 
 ```bash
@@ -108,7 +120,7 @@ Settings → Pages → *Deploy from a branch* → `main` / `docs`.
 
 - Adaptive scopes are listed, not resolved.
 - The "who gets which labels" table reasons per administrative unit; members of a targeted group can sit in several units.
-- PowerPoint and Word libraries (PptxGenJS 3.12.0, docx 9.5.1) are loaded from jsDelivr or unpkg when you export, pinned with Subresource Integrity hashes: the browser refuses a file that differs from the published package.
+- PowerPoint and Word libraries (PptxGenJS 3.12.0, docx 9.5.1) ship with the page in `docs/vendor/`, checked against the npm registry and loaded with Subresource Integrity: no script comes from a CDN.
 
 ## License
 
